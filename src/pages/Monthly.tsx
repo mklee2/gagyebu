@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
-import { Copy } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Copy, Download } from 'lucide-react';
 import { toast } from 'sonner';
+import { MonthShareCard } from '@/components/share/MonthShareCard';
+import { nextPaint, renderToPngBlob, saveOrShare } from '@/lib/exportImage';
 import { PageHeader } from '@/components/Layout';
 import { MonthPicker } from '@/components/MonthPicker';
 import { Card } from '@/components/ui/card';
@@ -57,12 +59,32 @@ export default function MonthlyPage() {
   const vari = section('variable');
   const expB = fix.b + vari.b, expA = fix.a + vari.a;
 
+  const [exporting, setExporting] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!exporting) return;
+    (async () => {
+      try {
+        await nextPaint();
+        const blob = await renderToPngBlob(cardRef.current!);
+        const r = await saveOrShare(blob, `월말정산-${month}.png`);
+        if (r === 'downloaded') toast.success('이미지를 저장했어요');
+        if (r === 'shared') toast.success('공유 창을 열었어요');
+      } catch (e) {
+        console.error(e);
+        toast.error('이미지를 만들지 못했어요');
+      } finally {
+        setExporting(false);
+      }
+    })();
+  }, [exporting, month]);
+
   const detailTx = useMemo(() => detail ? txns.filter((t) => t.categoryId === detail.id && ymOf(t.date) === month).sort((a, b) => a.date.localeCompare(b.date)) : [], [detail, txns, month]);
 
   return (
     <>
       <PageHeader title="월말 정산" subtitle="예산과 실제를 비교해요 · 예산 칸을 눌러 바로 수정"
-        right={<div className="flex items-center gap-2"><Button variant="outline" size="sm" onClick={copyPrev}><Copy /> 지난달 예산 복사</Button><MonthPicker value={month} onChange={setMonth} /></div>} />
+        right={<div className="flex items-center gap-2"><Button variant="outline" size="sm" onClick={() => setExporting(true)} disabled={exporting}><Download /> 이미지 저장</Button><Button variant="outline" size="sm" onClick={copyPrev}><Copy /> 지난달 예산 복사</Button><MonthPicker value={month} onChange={setMonth} /></div>} />
 
       <div className="mb-4 grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
         <Summary label="수입" value={inc.a} sub={`예산 ${formatWon(inc.b)}`} tone="income" />
@@ -89,6 +111,17 @@ export default function MonthlyPage() {
         {detailTx.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">기록이 없어요</p>
           : detailTx.map((t) => <TxnRow key={t.id} t={t} cat={detail!} showDate onClick={() => setEdit(t)} />)}
       </Sheet>
+      {exporting && (
+        <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
+          <div ref={cardRef} style={{ width: 720 }}>
+            <MonthShareCard month={month} sections={[
+              { key: 'income', title: '수입', income: true, ...inc },
+              { key: 'fixed', title: '고정 지출', ...fix },
+              { key: 'variable', title: '변동 지출', ...vari },
+            ]} />
+          </div>
+        </div>
+      )}
       <TxnEditor open={!!edit} onOpenChange={(o) => !o && setEdit(null)} txn={edit} />
     </>
   );

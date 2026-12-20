@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
-import { CalendarCheck, ChevronLeft, ChevronRight, LayoutGrid, Plus, Table2, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CalendarCheck, ChevronLeft, ChevronRight, Download, LayoutGrid, Plus, Table2, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { WeekShareCard } from '@/components/share/WeekShareCard';
+import { nextPaint, renderToPngBlob, saveOrShare } from '@/lib/exportImage';
 import { PageHeader } from '@/components/Layout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -31,6 +33,28 @@ export default function WeekPage() {
   const [selected, setSelected] = useState<ISODate>(() => (days.includes(today()) ? today() : days[0]));
   const [editTxn, setEditTxn] = useState<{ txn?: Txn | null; date?: ISODate } | null>(null);
   const [editPlan, setEditPlan] = useState<{ plan?: Plan; date: ISODate } | null>(null);
+  const meals = useStore((s) => s.data.meals);
+  const events = useStore((s) => s.data.events);
+  const [exporting, setExporting] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!exporting) return;
+    (async () => {
+      try {
+        await nextPaint();
+        const blob = await renderToPngBlob(cardRef.current!);
+        const r = await saveOrShare(blob, `주간정산-${days[0]}.png`);
+        if (r === 'downloaded') toast.success('이미지를 저장했어요');
+        if (r === 'shared') toast.success('공유 창을 열었어요');
+      } catch (e) {
+        console.error(e);
+        toast.error('이미지를 만들지 못했어요');
+      } finally {
+        setExporting(false);
+      }
+    })();
+  }, [exporting, days]);
 
   const weekTx = useMemo(() => days.flatMap((d) => (txByDate.get(d) ?? []).filter((t) => byId.get(t.categoryId)?.group !== 'income')), [days, txByDate, byId]);
   const weekPlans = useMemo(() => plans.filter((p) => p.date >= days[0] && p.date <= days[6]), [plans, days]);
@@ -48,6 +72,7 @@ export default function WeekPage() {
       <PageHeader title={weekLabel(week)} subtitle={`${fromISO(days[0]).getMonth() + 1}월 ${fromISO(days[0]).getDate()}일 ~ ${fromISO(days[6]).getMonth() + 1}월 ${fromISO(days[6]).getDate()}일 · 식단과 예산`}
         right={
           <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setExporting(true)} disabled={exporting}><Download /> 이미지 저장</Button>
             <div className="hidden rounded-xl border border-border/60 bg-card p-1 shadow-sm md:flex">
               <Button variant={view === 'cards' ? 'secondary' : 'ghost'} size="sm" onClick={() => setView('cards')}><LayoutGrid /> 요일</Button>
               <Button variant={view === 'table' ? 'secondary' : 'ghost'} size="sm" onClick={() => setView('table')}><Table2 /> 항목표</Button>
@@ -92,6 +117,13 @@ export default function WeekPage() {
                 onAddPlan={() => setEditPlan({ date: d })} onEditPlan={(p) => setEditPlan({ plan: p, date: d })} />
             </div>
           ))}
+        </div>
+      )}
+      {exporting && (
+        <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
+          <div ref={cardRef} style={{ width: 720 }}>
+            <WeekShareCard week={week} days={days} txByDate={txByDate} byId={byId} meals={meals} events={events} plans={weekPlans} />
+          </div>
         </div>
       )}
       <TxnEditor open={!!editTxn} onOpenChange={(o) => !o && setEditTxn(null)} txn={editTxn?.txn} defaultDate={editTxn?.date} />
