@@ -1,0 +1,177 @@
+import { useMemo, useState } from 'react';
+import { Copy } from 'lucide-react';
+import { toast } from 'sonner';
+import { PageHeader } from '@/components/Layout';
+import { MonthPicker } from '@/components/MonthPicker';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Sheet } from '@/components/ui/dialog';
+import { TxnRow } from '@/components/TxnRow';
+import { TxnEditor } from '@/components/TxnEditor';
+import { useStore } from '@/store/store';
+import { useUI } from '@/store/ui';
+import { emptySummary, useCategories, useMonthIndex } from '@/store/selectors';
+import { addMonths, monthLabel, ymOf } from '@/lib/date';
+import { formatWon, safeParseWon, sum } from '@/lib/money';
+import type { Category, CategoryGroup, Txn } from '@/lib/types';
+import { cn } from '@/lib/utils';
+import { GROUP_LABEL } from '@/lib/defaults';
+
+export default function MonthlyPage() {
+  const { month, setMonth } = useUI();
+  const idx = useMonthIndex();
+  const { list, byId } = useCategories();
+  const budgets = useStore((s) => s.data.budgets);
+  const upsert = useStore((s) => s.upsert);
+  const remove = useStore((s) => s.remove);
+  const txns = useStore((s) => s.data.txns);
+  const [detail, setDetail] = useState<Category | null>(null);
+  const [edit, setEdit] = useState<Txn | null>(null);
+  const m = idx.get(month) ?? emptySummary(month);
+
+  const setBudget = (c: Category, amount: number | null) => {
+    const id = `${month}:${c.id}`;
+    if (amount == null || amount === 0) remove('budget', [id]);
+    else upsert('budget', [{ id, month, categoryId: c.id, amount }]);
+  };
+  const copyPrev = () => {
+    const prev = addMonths(month, -1);
+    const src = budgets.filter((b) => b.month === prev);
+    if (!src.length) return toast.error(`${monthLabel(prev)} 예산이 없어요.`);
+    if (budgets.some((b) => b.month === month) && !confirm('이번 달 예산을 지난달 예산으로 덮어쓸까요?')) return;
+    remove('budget', budgets.filter((b) => b.month === month).map((b) => b.id));
+    upsert('budget', src.map((b) => ({ ...b, id: `${month}:${b.categoryId}`, month })));
+    toast.success('지난달 예산을 복사했어요');
+  };
+
+  const section = (g: CategoryGroup) => {
+    const cats = list.filter((c) => c.group === g || (c.group === g && c.archived));
+    const extra = [...m.byCategory.keys(), ...m.budgetByCategory.keys()].map((id) => byId.get(id)).filter((c): c is Category => !!c && c.group === g && !cats.includes(c));
+    const rows = [...cats, ...extra].map((c) => ({ c, budget: m.budgetByCategory.get(c.id) ?? 0, actual: m.byCategory.get(c.id) ?? 0 }));
+    const b = sum(rows.map((r) => r.budget));
+    const a = sum(rows.map((r) => r.actual));
+    return { rows, b, a };
+  };
+  const inc = section('income');
+  const fix = section('fixed');
+  const vari = section('variable');
+  const expB = fix.b + vari.b, expA = fix.a + vari.a;
+
+  const detailTx = useMemo(() => detail ? txns.filter((t) => t.categoryId === detail.id && ymOf(t.date) === month).sort((a, b) => a.date.localeCompare(b.date)) : [], [detail, txns, month]);
+
+  return (
+    <>
+      <PageHeader title="월말 정산" subtitle="예산과 실제를 비교해요 · 예산 칸을 눌러 바로 수정"
+        right={<div className="flex items-center gap-2"><Button variant="outline" size="sm" onClick={copyPrev}><Copy /> 지난달 예산 복사</Button><MonthPicker value={month} onChange={setMonth} /></div>} />
+
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
+        <Summary label="수입" value={inc.a} sub={`예산 ${formatWon(inc.b)}`} tone="income" />
+        <Summary label="지출" value={expA} sub={`예산 ${formatWon(expB)}`} tone="expense" />
+        <Summary label="잔액 (수입-지출)" value={inc.a - expA} sub={`예산 기준 ${formatWon(inc.b - expB)}`} />
+        <Summary label="지출 예산 오차" value={expB - expA} sub={expB - expA >= 0 ? '예산 안에서 썼어요' : '예산을 넘었어요'} tone={expB - expA >= 0 ? 'income' : 'expense'} />
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-2">
+        <div className="space-y-4">
+          <SectionTable title={`${GROUP_LABEL.income}`} data={inc} income onBudget={setBudget} onOpen={setDetail} />
+          <SectionTable title={`${GROUP_LABEL.fixed}`} data={fix} onBudget={setBudget} onOpen={setDetail} />
+        </div>
+        <div className="space-y-4">
+          <SectionTable title={`${GROUP_LABEL.variable}`} data={vari} onBudget={setBudget} onOpen={setDetail} />
+          <Card className="flex items-center justify-between bg-foreground px-5 py-4 text-background">
+            <span className="font-bold">지출 총계</span>
+            <span className="num text-right text-sm"><span className="opacity-60">예산 {formatWon(expB)} · </span><b className="text-lg">{formatWon(expA)}</b></span>
+          </Card>
+        </div>
+      </div>
+
+      <Sheet open={!!detail} onOpenChange={(o) => !o && setDetail(null)} title={`${detail?.name ?? ''} · ${monthLabel(month)}`} description={`${detailTx.length}건 · 합계 ${formatWon(sum(detailTx.map((t) => t.amount)))}`}>
+        {detailTx.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">기록이 없어요</p>
+          : detailTx.map((t) => <TxnRow key={t.id} t={t} cat={detail!} showDate onClick={() => setEdit(t)} />)}
+      </Sheet>
+      <TxnEditor open={!!edit} onOpenChange={(o) => !o && setEdit(null)} txn={edit} />
+    </>
+  );
+}
+
+function Summary({ label, value, sub, tone }: { label: string; value: number; sub: string; tone?: 'income' | 'expense' }) {
+  return (
+    <Card className="px-4 py-4 sm:px-5">
+      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
+      <p className={cn('num mt-1 truncate text-lg font-extrabold sm:text-2xl', tone === 'income' && 'text-income', tone === 'expense' && 'text-expense')}>{formatWon(value)}</p>
+      <p className="mt-0.5 truncate text-xs text-muted-foreground">{sub}</p>
+    </Card>
+  );
+}
+
+function SectionTable({ title, data, income, onBudget, onOpen }: {
+  title: string; data: { rows: { c: Category; budget: number; actual: number }[]; b: number; a: number }; income?: boolean;
+  onBudget(c: Category, v: number | null): void; onOpen(c: Category): void;
+}) {
+  // 엑셀과 동일: 수입 오차 = 실제-예산, 지출 오차 = 예산-실제 (양수면 좋음)
+  const diff = (b: number, a: number) => (income ? a - b : b - a);
+  return (
+    <Card className="overflow-hidden">
+      <table className="w-full text-[13px] sm:text-sm">
+        <thead>
+          <tr className="border-b border-border/60 bg-muted/40 text-xs text-muted-foreground">
+            <th className="whitespace-nowrap px-3 py-3 text-left font-bold text-foreground sm:px-4">{title}</th>
+            <th className="w-[28%] px-2 py-3 text-right font-bold">예산</th>
+            <th className="w-[24%] px-2 py-3 text-right font-bold">{income ? '수입' : '지출'}</th>
+            <th className="hidden w-[22%] px-4 py-3 text-right font-bold sm:table-cell">오차</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.rows.map(({ c, budget, actual }) => {
+            const d = diff(budget, actual);
+            return (
+              <tr key={c.id} className="border-b border-border/40 last:border-0 hover:bg-muted/30">
+                <td className="px-3 py-1.5 sm:px-4">
+                  <button onClick={() => onOpen(c)} className="flex max-w-[8rem] items-center gap-2 text-left font-semibold hover:text-primary sm:max-w-none" title={c.name}>
+                    <span className="size-2 shrink-0 rounded-full" style={{ background: c.color }} /><span className="truncate whitespace-nowrap">{c.name}</span>
+                  </button>
+                </td>
+                <td className="px-1 py-1"><BudgetCell value={budget} onSave={(v) => onBudget(c, v)} /></td>
+                <td className={cn('num px-3 py-1.5 text-right font-semibold sm:px-2', d < 0 && 'text-expense sm:text-foreground')}>
+                  <button onClick={() => onOpen(c)} className="hover:text-primary">{actual.toLocaleString('ko-KR')}</button>
+                </td>
+                <td className={cn('num hidden px-3 py-1.5 text-right text-xs font-semibold sm:table-cell sm:px-4', d < 0 ? 'text-expense' : d > 0 ? 'text-income' : 'text-muted-foreground')}>
+                  {d === 0 ? '0' : `${d > 0 ? '+' : ''}${d.toLocaleString('ko-KR')}`}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+        <tfoot>
+          <tr className="bg-muted/40 font-bold">
+            <td className="whitespace-nowrap px-3 py-3 sm:px-4">총계</td>
+            <td className="num px-3 py-3 text-right">{data.b.toLocaleString('ko-KR')}</td>
+            <td className="num px-2 py-3 text-right">{data.a.toLocaleString('ko-KR')}</td>
+            <td className={cn('num hidden px-4 py-3 text-right text-xs sm:table-cell', diff(data.b, data.a) < 0 ? 'text-expense' : 'text-income')}>{diff(data.b, data.a).toLocaleString('ko-KR')}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </Card>
+  );
+}
+
+function BudgetCell({ value, onSave }: { value: number; onSave(v: number | null): void }) {
+  const [text, setText] = useState<string | null>(null);
+  const invalid = text != null && text.trim() !== '' && safeParseWon(text) == null;
+  return (
+    <input inputMode="numeric" aria-label="예산"
+      value={text ?? (value ? value.toLocaleString('ko-KR') : '')}
+      placeholder="0"
+      onFocus={(e) => { setText(value ? String(value) : ''); requestAnimationFrame(() => e.target.select()); }}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={() => {
+        if (text != null && !invalid) {
+          const v = text.trim() === '' ? null : safeParseWon(text);
+          if ((v ?? 0) !== value) onSave(v);
+        } else if (invalid) toast.error('예산 금액을 확인해 주세요.');
+        setText(null);
+      }}
+      onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') { setText(null); (e.target as HTMLInputElement).blur(); } }}
+      className={cn('num w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-right text-muted-foreground outline-none hover:border-border focus:border-primary focus:bg-card focus:text-foreground', invalid && 'border-destructive')} />
+  );
+}

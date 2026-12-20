@@ -1,0 +1,66 @@
+@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 220 33% 97%;
+    --foreground: 224 30% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 224 30% 12%;
+    --muted: 220 22% 94%;
+    --muted-foreground: 220 10% 46%;
+    --accent: 243 100% 97%;
+    --accent-foreground: 243 75% 45%;
+    --primary: 243 75% 59%;
+    --primary-foreground: 0 0% 100%;
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 18% 89%;
+    --input: 220 18% 86%;
+    --ring: 243 75% 59%;
+    --income: 160 70% 36%;
+    --expense: 350 75% 54%;
+    --radius: 0.9rem;
+  }
+  .dark {
+    --background: 228 22% 8%;
+    --foreground: 220 20% 94%;
+    --card: 228 20% 12%;
+    --card-foreground: 220 20% 94%;
+    --muted: 228 15% 18%;
+    --muted-foreground: 220 10% 62%;
+    --accent: 243 40% 20%;
+    --accent-foreground: 243 100% 85%;
+    --primary: 243 85% 68%;
+    --primary-foreground: 0 0% 100%;
+    --destructive: 0 70% 58%;
+    --border: 228 14% 20%;
+    --input: 228 14% 24%;
+    --ring: 243 85% 68%;
+    --income: 160 60% 48%;
+    --expense: 350 85% 66%;
+  }
+  * { @apply border-border; -webkit-tap-highlight-color: transparent; }
+  html, body { @apply bg-background text-foreground antialiased; font-feature-settings: 'tnum'; }
+  body { font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; letter-spacing: -0.01em; }
+  input[type='date']::-webkit-calendar-picker-indicator { opacity: 0.6; }
+}
+
+@layer utilities {
+  .num { font-variant-numeric: tabular-nums; }
+  .field-sizing-content { field-sizing: content; }
+  .scrollbar-none { scrollbar-width: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+  .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+  .animate-fade-in { animation: fade-in .18s ease-out; }
+  .animate-slide-up { animation: slide-up .26s cubic-bezier(.2,.9,.3,1); }
+  .animate-pop { animation: pop .2s cubic-bezier(.2,.9,.3,1); }
+}
+@keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes slide-up { from { transform: translateY(100%) } to { transform: translateY(0) } }
+@keyframes pop { from { opacity: 0; transform: translate(-50%, -48%) scale(.97) } to { opacity: 1; transform: translate(-50%, -50%) scale(1) } }
+
+:root { --series-1: #257de0; --series-2: #f47230; }
+.dark { --series-1: #338ced; --series-2: #e76624; }
