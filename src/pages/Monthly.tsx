@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Copy, Download } from 'lucide-react';
+import { Copy, Download, PieChart as PieIcon } from 'lucide-react';
+import { CategoryDonut } from '@/components/CategoryDonut';
 import { toast } from 'sonner';
 import { MonthShareCard } from '@/components/share/MonthShareCard';
 import { nextPaint, renderToPngBlob, saveOrShare } from '@/lib/exportImage';
@@ -59,6 +60,12 @@ export default function MonthlyPage() {
   const vari = section('variable');
   const expB = fix.b + vari.b, expA = fix.a + vari.a;
 
+  const [chart, setChart] = useState(false);
+  const donutRows = [...fix.rows, ...vari.rows]
+    .filter((r) => r.actual > 0)
+    .map((r) => ({ id: r.c.id, name: r.c.name, color: r.c.color, value: r.actual }))
+    .sort((a, b) => b.value - a.value);
+
   const [exporting, setExporting] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -84,7 +91,20 @@ export default function MonthlyPage() {
   return (
     <>
       <PageHeader title="월말 정산" subtitle="예산과 실제를 비교해요 · 예산 칸을 눌러 바로 수정"
-        right={<div className="flex items-center gap-2"><Button variant="outline" size="sm" onClick={() => setExporting(true)} disabled={exporting}><Download /> 이미지 저장</Button><Button variant="outline" size="sm" onClick={copyPrev}><Copy /> 지난달 예산 복사</Button><MonthPicker value={month} onChange={setMonth} /></div>} />
+        right={
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <Button variant="outline" size="sm" aria-label="이미지 저장" onClick={() => setExporting(true)} disabled={exporting}>
+              <Download /><span className="hidden sm:inline">이미지 저장</span>
+            </Button>
+            <Button variant="outline" size="sm" aria-label="그래프 보기" onClick={() => setChart(true)}>
+              <PieIcon /><span className="hidden sm:inline">그래프 보기</span>
+            </Button>
+            <Button variant="outline" size="sm" aria-label="지난달 예산 복사" onClick={copyPrev}>
+              <Copy /><span className="hidden sm:inline">지난달 예산 복사</span>
+            </Button>
+            <div className="ml-auto sm:ml-0"><MonthPicker value={month} onChange={setMonth} /></div>
+          </div>
+        } />
 
       <div className="mb-4 grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
         <Summary label="수입" value={inc.a} sub={`예산 ${formatWon(inc.b)}`} tone="income" />
@@ -122,6 +142,9 @@ export default function MonthlyPage() {
           </div>
         </div>
       )}
+      <Sheet open={chart} onOpenChange={setChart} title={`${monthLabel(month)} 지출 비율`} description="항목별 지출이 이번 달 전체에서 차지하는 비율이에요">
+        <CategoryDonut rows={donutRows} total={expA} />
+      </Sheet>
       <TxnEditor open={!!edit} onOpenChange={(o) => !o && setEdit(null)} txn={edit} />
     </>
   );
