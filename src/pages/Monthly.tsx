@@ -134,7 +134,7 @@ export default function MonthlyPage() {
       {exporting && (
         <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
           <div ref={cardRef} style={{ width: 720 }}>
-            <MonthShareCard month={month} sections={[
+            <MonthShareCard month={month} donut={donutRows} sections={[
               { key: 'income', title: '수입', income: true, ...inc },
               { key: 'fixed', title: '고정 지출', ...fix },
               { key: 'variable', title: '변동 지출', ...vari },

@@ -3,6 +3,8 @@ import type { YM } from '@/lib/date';
 import { monthLabel } from '@/lib/date';
 import { formatWon, sum } from '@/lib/money';
 import { SHARE_WIDTH } from '@/lib/exportImage';
+import { Cell, Pie, PieChart } from 'recharts';
+import { uniqueColors, type DonutRow } from '@/components/CategoryDonut';
 import { T } from './theme';
 
 export interface ShareSection {
@@ -14,7 +16,7 @@ export interface ShareSection {
   a: number;
 }
 
-export function MonthShareCard({ month, sections }: { month: YM; sections: ShareSection[] }) {
+export function MonthShareCard({ month, sections, donut }: { month: YM; sections: ShareSection[]; donut: DonutRow[] }) {
   const expA = sum(sections.filter((s) => !s.income).map((s) => s.a));
   const expB = sum(sections.filter((s) => !s.income).map((s) => s.b));
   const incA = sum(sections.filter((s) => s.income).map((s) => s.a));
@@ -44,6 +46,42 @@ export function MonthShareCard({ month, sections }: { month: YM; sections: Share
           </div>
         ))}
       </div>
+
+      {donut.length > 0 && (() => {
+        const total = sum(donut.map((r) => r.value));
+        const colors = uniqueColors(donut);
+        return (
+          <div style={{ background: T.panel, borderRadius: 12, padding: '16px 18px', marginBottom: 20 }}>
+            <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 10 }}>지출 항목 비율</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+              <div style={{ position: 'relative', width: 200, height: 200, flexShrink: 0 }}>
+                <PieChart width={200} height={200}>
+                  <Pie data={donut} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={62} outerRadius={98} paddingAngle={1} stroke="none" isAnimationActive={false}>
+                    {donut.map((r, i) => <Cell key={r.id} fill={colors[i]} />)}
+                  </Pie>
+                </PieChart>
+                <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ fontSize: 11, color: T.sub }}>지출 총계</div>
+                  <div style={{ fontSize: 14, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{formatWon(total)}</div>
+                </div>
+              </div>
+              <ul style={{ flex: 1, minWidth: 0, listStyle: 'none', margin: 0, padding: 0 }}>
+                {donut.slice(0, 10).map((r, i) => {
+                  const pct = total ? Math.round((r.value / total) * 1000) / 10 : 0;
+                  return (
+                    <li key={r.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13, padding: '3px 0' }}>
+                      <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <span style={{ color: colors[i] }}>●</span> {r.name}
+                      </span>
+                      <span style={{ fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{pct}%</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </div>
+        );
+      })()}
 
       {sections.map((sec) => {
         const d = diffOf(sec, sec.b, sec.a);

@@ -10,7 +10,7 @@ export interface DonutRow {
 
 /** 같은 색이 두 항목에 겹치면 겹치지 않는 보조 색을 쓴다 (항목 색은 그대로 두고 도넛에서만 구분) */
 const FALLBACK = ['#0ea5e9', '#f43f5e', '#22c55e', '#a855f7', '#f59e0b', '#14b8a6', '#6366f1', '#84cc16'];
-function uniqueColors(rows: DonutRow[]): string[] {
+export function uniqueColors(rows: DonutRow[]): string[] {
   const used = new Set<string>();
   let fb = 0;
   return rows.map((r) => {
