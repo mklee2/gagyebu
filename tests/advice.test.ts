@@ -58,3 +58,20 @@ describe('다음 달 예산 초안', () => {
     expect(plan).toEqual({ food: 420_000, fun: 100_000, rent: 800_000 });
   });
 });
+
+describe('월말 AI 조언 확장', () => {
+  it('저축률, 단건 지출, 다음 달 할 일을 포함한다', () => {
+    const txns = [
+      tx('a', '2026-12-01', 'inc', 2_000_000),
+      tx('b', '2026-12-03', 'rent', 1_500_000), // 고정비 비중 큼
+      tx('c', '2026-12-04', 'food', 200_000),
+    ];
+    const cur = buildMonthIndex(txns, [], byId).get('2026-12')!;
+    const prev = buildMonthIndex([], [], byId).get('2026-11') ?? emptySummary('2026-11');
+    const advice = buildAdvice(cur, prev, byId, { txns });
+    expect(advice.good.join('\n')).toContain('저축률이 15%로 목표(10%)를 넘었어요');
+    expect(advice.improve.join('\n')).toContain('2026-12-03 월세');
+    expect(advice.next.length).toBeGreaterThan(0);
+    expect(advice.next.join('\n')).toContain('가장 큰 고정 지출인 월세');
+  });
+});

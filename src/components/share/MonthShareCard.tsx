@@ -1,4 +1,5 @@
 import type { Category, CategoryGroup } from '@/lib/types';
+import { Fragment } from 'react';
 import type { YM } from '@/lib/date';
 import { monthLabel } from '@/lib/date';
 import { formatWon, sum } from '@/lib/money';
@@ -15,6 +16,7 @@ export interface ShareSection {
   rows: { c: Category; budget: number; actual: number }[];
   b: number;
   a: number;
+  note?: string;
 }
 
 export function MonthShareCard({ month, sections, donut, advice }: { month: YM; sections: ShareSection[]; donut: DonutRow[]; advice?: Advice }) {
@@ -25,7 +27,7 @@ export function MonthShareCard({ month, sections, donut, advice }: { month: YM; 
   const expDiff = expB - expA;
   const diffOf = (sec: ShareSection, b: number, a: number) => (sec.income ? a - b : b - a);
   const diffText = (d: number) => (d === 0 ? '0' : `${d > 0 ? '+' : ''}${d.toLocaleString('ko-KR')}`);
-  const diffColor = (d: number) => (d < 0 ? T.expense : d > 0 ? T.income : T.sub);
+  const diffColor = (d: number) => (d < 0 ? T.expense : d > 0 ? T.positive : T.sub);
 
   return (
     <div style={{ width: SHARE_WIDTH, background: T.bg, color: T.text, fontFamily: T.font, padding: 28, boxSizing: 'border-box' }}>
@@ -36,10 +38,10 @@ export function MonthShareCard({ month, sections, donut, advice }: { month: YM; 
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 20 }}>
         {([
-          ['수입', formatWon(incA), T.income, T.income],
+          ['수입', formatWon(incA), T.positive, T.income],
           ['지출', formatWon(expA), T.expense, T.expense],
           ['잔액 (수입-지출)', formatWon(balance), balance >= 0 ? T.income : T.expense, T.sub],
-          [expDiff >= 0 ? '지출 예산 남음' : '지출 예산 초과', formatWon(Math.abs(expDiff)), expDiff >= 0 ? T.income : T.expense, T.sub],
+          [expDiff >= 0 ? '지출 예산 남음' : '지출 예산 초과', formatWon(Math.abs(expDiff)), expDiff >= 0 ? T.positive : T.expense, T.sub],
         ] as const).map(([label, value, color, labelColor]) => (
           <div key={label} style={{ background: T.panel, borderRadius: 12, padding: '12px 14px' }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: labelColor }}>{label}</div>
@@ -90,6 +92,7 @@ export function MonthShareCard({ month, sections, donut, advice }: { month: YM; 
           {[
             { title: '잘한 점', items: advice.good, color: T.income },
             { title: '개선할 점', items: advice.improve, color: T.expense },
+            { title: '다음 달에 해볼 것', items: advice.next, color: T.primary },
           ].map((g) => (
             <div key={g.title} style={{ marginBottom: 10 }}>
               <div style={{ fontSize: 13, fontWeight: 800, color: g.color, marginBottom: 4 }}>{g.title}</div>
@@ -104,7 +107,8 @@ export function MonthShareCard({ month, sections, donut, advice }: { month: YM; 
       {sections.map((sec) => {
         const d = diffOf(sec, sec.b, sec.a);
         return (
-          <table key={sec.key} style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 16, fontSize: 14, fontVariantNumeric: 'tabular-nums' }}>
+          <Fragment key={sec.key}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: sec.note ? 6 : 16, fontSize: 14, fontVariantNumeric: 'tabular-nums' }}>
             <thead>
               <tr style={{ background: T.panel, color: T.sub, fontSize: 12 }}>
                 <th style={{ textAlign: 'left', padding: '9px 10px', fontSize: 14, color: T.text }}>{sec.title}</th>
@@ -122,7 +126,7 @@ export function MonthShareCard({ month, sections, donut, advice }: { month: YM; 
                       <span style={{ color: c.color }}>●</span> {c.name}
                     </td>
                     <td style={{ textAlign: 'right', padding: '7px 10px', color: T.sub }}>{budget.toLocaleString('ko-KR')}</td>
-                    <td style={{ textAlign: 'right', padding: '7px 10px', fontWeight: 700 }}>{actual.toLocaleString('ko-KR')}</td>
+                    <td style={{ textAlign: 'right', padding: '7px 10px', fontWeight: 700, color: sec.income ? T.positive : undefined }}>{actual.toLocaleString('ko-KR')}</td>
                     <td style={{ textAlign: 'right', padding: '7px 10px', color: diffColor(rd) }}>{diffText(rd)}</td>
                   </tr>
                 );
@@ -130,11 +134,17 @@ export function MonthShareCard({ month, sections, donut, advice }: { month: YM; 
               <tr style={{ background: T.panel, fontWeight: 800 }}>
                 <td style={{ padding: '9px 10px' }}>{sec.title} 총계</td>
                 <td style={{ textAlign: 'right', padding: '9px 10px' }}>{sec.b.toLocaleString('ko-KR')}</td>
-                <td style={{ textAlign: 'right', padding: '9px 10px' }}>{sec.a.toLocaleString('ko-KR')}</td>
+                <td style={{ textAlign: 'right', padding: '9px 10px', color: sec.income ? T.positive : undefined }}>{sec.a.toLocaleString('ko-KR')}</td>
                 <td style={{ textAlign: 'right', padding: '9px 10px', color: diffColor(d) }}>{diffText(d)}</td>
               </tr>
             </tbody>
           </table>
+          {sec.note && (
+            <div style={{ background: T.panel, borderRadius: 10, padding: '10px 12px', marginBottom: 16, fontSize: 13, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
+              <span style={{ fontWeight: 800, marginRight: 6 }}>{sec.title} 메모</span>{sec.note}
+            </div>
+          )}
+          </Fragment>
         );
       })}
 

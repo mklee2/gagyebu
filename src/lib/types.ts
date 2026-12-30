@@ -52,6 +52,14 @@ export interface DayEvent {
   text: string;
 }
 
+/** 월말정산 섹션별 사용자 메모 (수입 / 고정 지출 / 변동 지출) */
+export interface MonthNote {
+  id: string; // `${ym}:${group}`
+  month: YM;
+  group: CategoryGroup;
+  text: string;
+}
+
 export interface UserData {
   categories: Category[];
   txns: Txn[];
@@ -59,9 +67,10 @@ export interface UserData {
   plans: Plan[];
   meals: Meal[];
   events: DayEvent[];
+  notes: MonthNote[];
 }
 
-export type Kind = 'category' | 'txn' | 'budget' | 'plan' | 'meal' | 'event';
+export type Kind = 'category' | 'txn' | 'budget' | 'plan' | 'meal' | 'event' | 'note';
 export const KIND_KEY: Record<Kind, keyof UserData> = {
   category: 'categories',
   txn: 'txns',
@@ -69,6 +78,7 @@ export const KIND_KEY: Record<Kind, keyof UserData> = {
   plan: 'plans',
   meal: 'meals',
   event: 'events',
+  note: 'notes',
 };
 
 export function uid(): string {

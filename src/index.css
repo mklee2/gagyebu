@@ -22,6 +22,7 @@
     --ring: 243 75% 59%;
     --income: 160 70% 36%;
     --expense: 350 75% 54%;
+    --positive: 217 91% 50%;
     --radius: 0.9rem;
   }
   .dark {
@@ -41,6 +42,7 @@
     --ring: 243 85% 68%;
     --income: 160 60% 48%;
     --expense: 350 85% 66%;
+    --positive: 217 90% 68%;
   }
   * { @apply border-border; -webkit-tap-highlight-color: transparent; }
   html, body { @apply bg-background text-foreground antialiased; font-feature-settings: 'tnum'; }

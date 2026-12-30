@@ -15,7 +15,7 @@ import { TxnEditor } from '@/components/TxnEditor';
 import { useStore } from '@/store/store';
 import { useUI } from '@/store/ui';
 import { emptySummary, useCategories, useMonthIndex } from '@/store/selectors';
-import { addMonths, monthLabel, ymOf } from '@/lib/date';
+import { addMonths, monthLabel, ymOf, type YM } from '@/lib/date';
 import { formatWon, safeParseWon, sum } from '@/lib/money';
 import type { Category, CategoryGroup, Txn } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -56,7 +56,19 @@ export default function MonthlyPage() {
     upsert('budget', plan.map((p) => ({ id: `${next}:${p.categoryId}`, month: next, categoryId: p.categoryId, amount: p.amount })));
     toast.success(`${monthLabel(next)} 예산을 만들었어요`, { action: { label: '보기', onClick: () => setMonth(next) } });
   };
-  const advice = useMemo(() => buildAdvice(m, idx.get(addMonths(month, -1)) ?? emptySummary(addMonths(month, -1)), byId), [m, idx, byId, month]);
+  const notes = useStore((s) => s.data.notes);
+  const noteOf = (g: CategoryGroup) => notes.find((n) => n.id === `${month}:${g}`)?.text ?? '';
+  const saveNote = (g: CategoryGroup, text: string) => {
+    const id = `${month}:${g}`;
+    if (text.trim() === '') remove('note', [id]);
+    else upsert('note', [{ id, month, group: g, text: text.trim() }]);
+  };
+  const advice = useMemo(() => {
+    const prev = idx.get(addMonths(month, -1)) ?? emptySummary(addMonths(month, -1));
+    const before = [addMonths(month, -2), addMonths(month, -3)].map((ym) => idx.get(ym) ?? emptySummary(ym));
+    const monthTxns = txns.filter((t) => ymOf(t.date) === month);
+    return buildAdvice(m, prev, byId, { before, txns: monthTxns });
+  }, [m, idx, byId, month, txns]);
   const [adviceOpen, setAdviceOpen] = useState(false);
 
   const section = (g: CategoryGroup) => {
@@ -133,11 +145,11 @@ export default function MonthlyPage() {
 
       <div className="grid gap-4 xl:grid-cols-2">
         <div className="space-y-4">
-          <SectionTable title={`${GROUP_LABEL.income}`} data={inc} income onBudget={setBudget} onOpen={setDetail} />
-          <SectionTable title={`${GROUP_LABEL.fixed}`} data={fix} onBudget={setBudget} onOpen={setDetail} />
+          <SectionTable title={`${GROUP_LABEL.income}`} data={inc} income onBudget={setBudget} onOpen={setDetail} note={noteOf('income')} onNote={(t) => saveNote('income', t)} month={month} />
+          <SectionTable title={`${GROUP_LABEL.fixed}`} data={fix} onBudget={setBudget} onOpen={setDetail} note={noteOf('fixed')} onNote={(t) => saveNote('fixed', t)} month={month} />
         </div>
         <div className="space-y-4">
-          <SectionTable title={`${GROUP_LABEL.variable}`} data={vari} onBudget={setBudget} onOpen={setDetail} />
+          <SectionTable title={`${GROUP_LABEL.variable}`} data={vari} onBudget={setBudget} onOpen={setDetail} note={noteOf('variable')} onNote={(t) => saveNote('variable', t)} month={month} />
           <Card className="flex items-center justify-between bg-foreground px-5 py-4 text-background">
             <span className="font-bold">지출 총계</span>
             <span className="num text-right text-sm"><span className="opacity-60">예산 {formatWon(expB)} · </span><b className="text-lg">{formatWon(expA)}</b></span>
@@ -153,9 +165,9 @@ export default function MonthlyPage() {
         <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
           <div ref={cardRef} style={{ width: 720 }}>
             <MonthShareCard month={month} donut={donutRows} advice={advice} sections={[
-              { key: 'income', title: '수입', income: true, ...inc },
-              { key: 'fixed', title: '고정 지출', ...fix },
-              { key: 'variable', title: '변동 지출', ...vari },
+              { key: 'income', title: '수입', income: true, note: noteOf('income'), ...inc },
+              { key: 'fixed', title: '고정 지출', note: noteOf('fixed'), ...fix },
+              { key: 'variable', title: '변동 지출', note: noteOf('variable'), ...vari },
             ]} />
           </div>
         </div>
@@ -168,6 +180,7 @@ export default function MonthlyPage() {
           <div className="space-y-5 pb-2">
             <AdviceList title="잘한 점" tone="income" items={advice.good} />
             <AdviceList title="개선할 점" tone="expense" items={advice.improve} />
+            <AdviceList title="다음 달에 해볼 것" tone="income" items={advice.next} />
           </div>
         )}
       </Sheet>
@@ -193,15 +206,16 @@ function Summary({ label, value, sub, tone, labelTone }: { label: string; value:
   return (
     <Card className="px-4 py-4 sm:px-5">
       <p className={cn('text-xs font-semibold text-muted-foreground', labelTone === 'income' && 'text-income', labelTone === 'expense' && 'text-expense')}>{label}</p>
-      <p className={cn('num mt-1 truncate text-lg font-extrabold sm:text-2xl', tone === 'income' && 'text-income', tone === 'expense' && 'text-expense')}>{formatWon(value)}</p>
+      <p className={cn('num mt-1 truncate text-lg font-extrabold sm:text-2xl', tone === 'income' && 'text-positive', tone === 'expense' && 'text-expense')}>{formatWon(value)}</p>
       <p className="mt-0.5 truncate text-xs text-muted-foreground">{sub}</p>
     </Card>
   );
 }
 
-function SectionTable({ title, data, income, onBudget, onOpen }: {
+function SectionTable({ title, data, income, onBudget, onOpen, note, onNote, month }: {
   title: string; data: { rows: { c: Category; budget: number; actual: number }[]; b: number; a: number }; income?: boolean;
   onBudget(c: Category, v: number | null): void; onOpen(c: Category): void;
+  note: string; onNote(text: string): void; month: YM;
 }) {
   // 엑셀과 동일: 수입 오차 = 실제-예산, 지출 오차 = 예산-실제 (양수면 좋음)
   const diff = (b: number, a: number) => (income ? a - b : b - a);
@@ -227,10 +241,10 @@ function SectionTable({ title, data, income, onBudget, onOpen }: {
                   </button>
                 </td>
                 <td className="px-1 py-1"><BudgetCell value={budget} onSave={(v) => onBudget(c, v)} /></td>
-                <td className={cn('num px-3 py-1.5 text-right font-semibold sm:px-2', d < 0 && 'text-expense sm:text-foreground')}>
+                <td className={cn('num px-3 py-1.5 text-right font-semibold sm:px-2', income ? 'text-positive' : d < 0 && 'text-expense sm:text-foreground')}>
                   <button onClick={() => onOpen(c)} className="hover:text-primary">{actual.toLocaleString('ko-KR')}</button>
                 </td>
-                <td className={cn('num hidden px-3 py-1.5 text-right text-xs font-semibold sm:table-cell sm:px-4', d < 0 ? 'text-expense' : d > 0 ? 'text-income' : 'text-muted-foreground')}>
+                <td className={cn('num hidden px-3 py-1.5 text-right text-xs font-semibold sm:table-cell sm:px-4', d < 0 ? 'text-expense' : d > 0 ? 'text-positive' : 'text-muted-foreground')}>
                   {d === 0 ? '0' : `${d > 0 ? '+' : ''}${d.toLocaleString('ko-KR')}`}
                 </td>
               </tr>
@@ -241,12 +255,26 @@ function SectionTable({ title, data, income, onBudget, onOpen }: {
           <tr className="bg-muted/40 font-bold">
             <td className="whitespace-nowrap px-3 py-3 sm:px-4">총계</td>
             <td className="num px-3 py-3 text-right">{data.b.toLocaleString('ko-KR')}</td>
-            <td className="num px-2 py-3 text-right">{data.a.toLocaleString('ko-KR')}</td>
-            <td className={cn('num hidden px-4 py-3 text-right text-xs sm:table-cell', diff(data.b, data.a) < 0 ? 'text-expense' : 'text-income')}>{diff(data.b, data.a).toLocaleString('ko-KR')}</td>
+            <td className={cn('num px-2 py-3 text-right', income && 'text-positive')}>{data.a.toLocaleString('ko-KR')}</td>
+            <td className={cn('num hidden px-4 py-3 text-right text-xs sm:table-cell', diff(data.b, data.a) < 0 ? 'text-expense' : 'text-positive')}>{diff(data.b, data.a).toLocaleString('ko-KR')}</td>
           </tr>
         </tfoot>
       </table>
+      <NoteBox key={month} value={note} onSave={onNote} label={`${title} 메모`} />
     </Card>
+  );
+}
+
+function NoteBox({ value, onSave, label }: { value: string; onSave(text: string): void; label: string }) {
+  const [text, setText] = useState(value);
+  useEffect(() => setText(value), [value]);
+  return (
+    <div className="border-t border-border/60 px-3 py-2 sm:px-4">
+      <textarea aria-label={label} placeholder="메모를 남겨 보세요 (칸을 벗어나면 저장)" rows={2} value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => { if (text.trim() !== value.trim()) onSave(text); }}
+        className="w-full resize-none rounded-lg bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-muted-foreground focus:bg-muted/40" />
+    </div>
   );
 }
 

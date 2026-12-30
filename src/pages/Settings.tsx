@@ -77,6 +77,7 @@ function ExcelImport() {
       budgets: [...data.budgets.filter((b) => !months.has(b.month)), ...result.budgets],
       meals: mergeById(data.meals, result.meals),
       events: mergeById(data.events, result.events),
+      notes: data.notes,
     };
     await replace(next);
     setBusy(false);

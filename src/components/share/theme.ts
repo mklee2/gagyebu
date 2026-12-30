@@ -7,6 +7,7 @@ export const T = {
   sub: '#6b7280',
   primary: '#4f46e5',
   income: '#059669',
+  positive: '#2563eb',
   expense: '#e11d48',
   font: "'Pretendard Variable', Pretendard, system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif",
 } as const;
