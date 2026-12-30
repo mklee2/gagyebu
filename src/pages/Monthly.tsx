@@ -34,6 +34,10 @@ export default function MonthlyPage() {
   const [detail, setDetail] = useState<Category | null>(null);
   const [edit, setEdit] = useState<Txn | null>(null);
   const m = idx.get(month) ?? emptySummary(month);
+  // 이번 달에서 숨긴 항목 (예산 레코드의 hidden 표시)
+  const hiddenIds = useMemo(() => new Set(budgets.filter((b) => b.month === month && b.hidden).map((b) => b.categoryId)), [budgets, month]);
+  const hideCategory = (c: Category) => upsert('budget', [{ id: `${month}:${c.id}`, month, categoryId: c.id, amount: 0, hidden: true }]);
+  const restoreCategory = (c: Category) => remove('budget', [`${month}:${c.id}`]);
 
   const setBudget = (c: Category, amount: number | null) => {
     const id = `${month}:${c.id}`;
@@ -51,7 +55,7 @@ export default function MonthlyPage() {
   };
   const makeNextBudget = () => {
     const next = addMonths(month, 1);
-    const plan = buildNextBudget(m, byId);
+    const plan = buildNextBudget(m, byId, hiddenIds);
     if (!plan.length) return toast.error('이번 달 지출이나 예산이 없어서 다음 달 예산을 만들 수 없어요.');
     if (budgets.some((b) => b.month === next) && !confirm(`${monthLabel(next)} 예산을 이번 달 기준으로 덮어쓸까요?`)) return;
     remove('budget', budgets.filter((b) => b.month === next).map((b) => b.id));
@@ -84,10 +88,12 @@ export default function MonthlyPage() {
   const section = (g: CategoryGroup) => {
     const cats = list.filter((c) => c.group === g || (c.group === g && c.archived));
     const extra = [...m.byCategory.keys(), ...m.budgetByCategory.keys()].map((id) => byId.get(id)).filter((c): c is Category => !!c && c.group === g && !cats.includes(c));
-    const rows = [...cats, ...extra].map((c) => ({ c, budget: m.budgetByCategory.get(c.id) ?? 0, actual: m.byCategory.get(c.id) ?? 0 }));
+    const all = [...cats, ...extra].map((c) => ({ c, budget: m.budgetByCategory.get(c.id) ?? 0, actual: m.byCategory.get(c.id) ?? 0 }));
+    const rows = all.filter((r) => !hiddenIds.has(r.c.id));
+    const hidden = all.filter((r) => hiddenIds.has(r.c.id)).map((r) => r.c);
     const b = sum(rows.map((r) => r.budget));
     const a = sum(rows.map((r) => r.actual));
-    return { rows, b, a };
+    return { rows, hidden, b, a, all };
   };
   const inc = section('income');
   const fix = section('fixed');
@@ -95,7 +101,7 @@ export default function MonthlyPage() {
   const expB = fix.b + vari.b, expA = fix.a + vari.a;
 
   const [chart, setChart] = useState(false);
-  const donutRows = [...fix.rows, ...vari.rows]
+  const donutRows = [...fix.all, ...vari.all]
     .filter((r) => r.actual > 0)
     .map((r) => ({ id: r.c.id, name: r.c.name, color: r.c.color, value: r.actual }))
     .sort((a, b) => b.value - a.value);
@@ -155,11 +161,11 @@ export default function MonthlyPage() {
 
       <div className="grid gap-4 xl:grid-cols-2">
         <div className="space-y-4">
-          <SectionTable title={`${GROUP_LABEL.income}`} data={inc} income onBudget={setBudget} onOpen={setDetail} note={noteOf('income')} onNote={(t) => saveNote('income', t)} month={month} />
-          <SectionTable title={`${GROUP_LABEL.fixed}`} data={fix} onBudget={setBudget} onOpen={setDetail} note={noteOf('fixed')} onNote={(t) => saveNote('fixed', t)} month={month} />
+          <SectionTable title={`${GROUP_LABEL.income}`} data={inc} income onBudget={setBudget} onHide={hideCategory} onRestore={restoreCategory} onOpen={setDetail} note={noteOf('income')} onNote={(t) => saveNote('income', t)} month={month} />
+          <SectionTable title={`${GROUP_LABEL.fixed}`} data={fix} onBudget={setBudget} onHide={hideCategory} onRestore={restoreCategory} onOpen={setDetail} note={noteOf('fixed')} onNote={(t) => saveNote('fixed', t)} month={month} />
         </div>
         <div className="space-y-4">
-          <SectionTable title={`${GROUP_LABEL.variable}`} data={vari} onBudget={setBudget} onOpen={setDetail} note={noteOf('variable')} onNote={(t) => saveNote('variable', t)} month={month} />
+          <SectionTable title={`${GROUP_LABEL.variable}`} data={vari} onBudget={setBudget} onHide={hideCategory} onRestore={restoreCategory} onOpen={setDetail} note={noteOf('variable')} onNote={(t) => saveNote('variable', t)} month={month} />
           <Card className="flex items-center justify-between bg-foreground px-5 py-4 text-background">
             <span className="font-bold">지출 총계</span>
             <span className="num text-right text-sm"><span className="opacity-60">예산 {formatWon(expB)} · </span><b className="text-lg">{formatWon(expA)}</b></span>
@@ -224,9 +230,9 @@ function Summary({ label, value, sub, tone }: { label: string; value: number; su
   );
 }
 
-function SectionTable({ title, data, income, onBudget, onOpen, note, onNote, month }: {
-  title: string; data: { rows: { c: Category; budget: number; actual: number }[]; b: number; a: number }; income?: boolean;
-  onBudget(c: Category, v: number | null): void; onOpen(c: Category): void;
+function SectionTable({ title, data, income, onBudget, onHide, onRestore, onOpen, note, onNote, month }: {
+  title: string; data: { rows: { c: Category; budget: number; actual: number }[]; hidden: Category[]; b: number; a: number }; income?: boolean;
+  onBudget(c: Category, v: number | null): void; onHide(c: Category): void; onRestore(c: Category): void; onOpen(c: Category): void;
   note: string; onNote(text: string): void; month: YM;
 }) {
   // 엑셀과 동일: 수입 오차 = 실제-예산, 지출 오차 = 예산-실제 (양수면 좋음)
@@ -240,7 +246,7 @@ function SectionTable({ title, data, income, onBudget, onOpen, note, onNote, mon
             <th className="w-[28%] px-2 py-3 text-right font-bold">예산</th>
             <th className="w-[24%] px-2 py-3 text-right font-bold">{income ? '수입' : '지출'}</th>
             <th className="hidden w-[22%] px-4 py-3 text-right font-bold sm:table-cell">오차</th>
-            <th className="w-10 px-1 py-3"><span className="sr-only">예산 삭제</span></th>
+            <th className="w-10 px-1 py-3"><span className="sr-only">숨기기</span></th>
           </tr>
         </thead>
         <tbody>
@@ -261,12 +267,9 @@ function SectionTable({ title, data, income, onBudget, onOpen, note, onNote, mon
                   {d === 0 ? '0' : `${d > 0 ? '+' : ''}${d.toLocaleString('ko-KR')}`}
                 </td>
                 <td className="px-1 py-1.5 text-center">
-                  {budget > 0 && (
-                    <button aria-label={`${c.name} 예산 삭제`} title="이번 달 예산 삭제" onClick={() => {
-                      const msg = actual > 0
-                        ? `${c.name}의 이번 달 예산을 지울까요?\n거래 기록은 그대로 남고, 항목은 목록에 계속 보여요.`
-                        : `${c.name}의 이번 달 예산을 지울까요?`;
-                      if (confirm(msg)) onBudget(c, null);
+                  {(
+                    <button aria-label={`${c.name} 숨기기`} title="이번 달에서 숨기기" onClick={() => {
+                      if (confirm(`${c.name}을(를) 이번 달 월말정산에서 숨길까요?\n거래 기록과 다른 달은 그대로 남아요.`)) onHide(c);
                     }} className="rounded-md p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive">
                       <Trash2 className="size-4" />
                     </button>
@@ -285,6 +288,14 @@ function SectionTable({ title, data, income, onBudget, onOpen, note, onNote, mon
           </tr>
         </tfoot>
       </table>
+      {data.hidden.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-border/60 px-3 py-2 text-xs text-muted-foreground sm:px-4">
+          <span>이번 달 숨긴 항목</span>
+          {data.hidden.map((c) => (
+            <button key={c.id} onClick={() => onRestore(c)} className="rounded-full border border-border px-2 py-0.5 font-semibold hover:text-primary">{c.name} 다시 보기</button>
+          ))}
+        </div>
+      )}
       <NoteBox key={month} value={note} onSave={onNote} label={`${title} 피드백`} />
     </Card>
   );

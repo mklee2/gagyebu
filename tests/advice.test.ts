@@ -57,6 +57,13 @@ describe('다음 달 예산 초안', () => {
     const plan = Object.fromEntries(buildNextBudget(cur, byId).map((p) => [p.categoryId, p.amount]));
     expect(plan).toEqual({ inc: 3_000_000, food: 420_000, fun: 100_000, rent: 800_000 });
   });
+
+  it('숨긴 항목은 다음 달 예산에서 뺀다', () => {
+    const txns = [tx('a', '2026-12-03', 'food', 420_000), tx('b', '2026-12-04', 'fun', 50_000)];
+    const cur = buildMonthIndex(txns, [], byId).get('2026-12')!;
+    const plan = buildNextBudget(cur, byId, new Set(['fun'])).map((p) => p.categoryId);
+    expect(plan).toEqual(['food']);
+  });
 });
 
 describe('월말 AI 조언 확장', () => {

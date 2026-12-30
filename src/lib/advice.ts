@@ -160,10 +160,11 @@ export interface BudgetLine {
  * - 예산이 없고 이번 달 지출이 있는 지출 항목: 이번 달 실제 지출
  * - 수입 항목은 제외
  */
-export function buildNextBudget(cur: MonthSummary, byId: ByIdMap): BudgetLine[] {
+export function buildNextBudget(cur: MonthSummary, byId: ByIdMap, excluded: Set<string> = new Set()): BudgetLine[] {
   const ids = new Set([...cur.byCategory.keys(), ...cur.budgetByCategory.keys()]);
   const out: BudgetLine[] = [];
   for (const id of ids) {
+    if (excluded.has(id)) continue; // 이번 달에서 숨긴 항목은 다음 달 예산에서도 뺀다
     // 수입도 포함한다 (예산 > 0이면 예산, 없으면 이번 달 실제 금액)
     const budget = cur.budgetByCategory.get(id) ?? 0;
     const actual = cur.byCategory.get(id) ?? 0;

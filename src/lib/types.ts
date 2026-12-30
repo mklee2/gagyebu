@@ -28,6 +28,7 @@ export interface Budget {
   month: YM;
   categoryId: string;
   amount: Won;
+  hidden?: boolean; // true면 이번 달 월말정산 표에서 숨긴 항목 (거래는 그대로)
 }
 
 /** 주간 예산(계획) */
