@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Save } from 'lucide-react';
+import { Save, Wand2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input, Label } from '@/components/ui/input';
@@ -50,8 +50,23 @@ function parseAmount(s: string): number | null | 'bad' {
   return n == null ? 'bad' : n;
 }
 
-export function MonthReviewEditor({ month, value, onSave }: { month: YM; value: MonthReview | undefined; onSave(r: MonthReview | null): void }) {
+export function MonthReviewEditor({ month, value, auto, onSave }: {
+  month: YM; value: MonthReview | undefined; auto: WeekReview[]; onSave(r: MonthReview | null): void;
+}) {
   const [draft, setDraft] = useState<Draft>(() => fromReview(value));
+
+  /** 주간정산 계산값으로 주차 칸을 채운다. 저장은 사용자가 직접 누른다. */
+  const fillFromWeekly = () => {
+    const byWeek = new Map(auto.map((w) => [w.week, w]));
+    setDraft((d) => ({
+      ...d,
+      weeks: WEEKS.map((w, i) => {
+        const a = byWeek.get(w);
+        return a ? { noSpend: toStr(a.noSpend), diff: toStr(a.diff), dining: toStr(a.dining) } : d.weeks[i];
+      }),
+    }));
+    toast.success('주간정산 값으로 채웠어요. 확인 후 저장하세요.');
+  };
 
   const save = () => {
     const weeks: WeekReview[] = [];
@@ -88,7 +103,10 @@ export function MonthReviewEditor({ month, value, onSave }: { month: YM; value: 
     <Card>
       <CardHeader className="flex-row items-center justify-between gap-2">
         <CardTitle>월말 회고</CardTitle>
-        <Button size="sm" onClick={save}><Save /> 저장</Button>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={fillFromWeekly}><Wand2 /> 주간정산에서 채우기</Button>
+          <Button size="sm" onClick={save}><Save /> 저장</Button>
+        </div>
       </CardHeader>
       <CardContent className="space-y-5">
         <div>

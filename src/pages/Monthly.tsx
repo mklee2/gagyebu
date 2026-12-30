@@ -16,7 +16,8 @@ import { TxnEditor } from '@/components/TxnEditor';
 import { useStore } from '@/store/store';
 import { useUI } from '@/store/ui';
 import { emptySummary, useCategories, useMonthIndex } from '@/store/selectors';
-import { addMonths, monthLabel, ymOf, type YM } from '@/lib/date';
+import { addMonths, monthLabel, today, ymOf, type YM } from '@/lib/date';
+import { weekAutoReview } from '@/lib/review';
 import { formatWon, safeParseWon, sum } from '@/lib/money';
 import type { Category, CategoryGroup, MonthReview, Txn } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -59,6 +60,8 @@ export default function MonthlyPage() {
   };
   const notes = useStore((s) => s.data.notes);
   const reviews = useStore((s) => s.data.reviews);
+  const plans = useStore((s) => s.data.plans);
+  const weeklyAuto = useMemo(() => weekAutoReview(month, txns, plans, byId, today()), [month, txns, plans, byId]);
   const review = reviews.find((r) => r.id === month);
   const saveReview = (r: MonthReview | null) => {
     if (r == null) remove('review', [month]);
@@ -164,7 +167,7 @@ export default function MonthlyPage() {
         </div>
       </div>
 
-      <div className="mt-4"><MonthReviewEditor key={month} month={month} value={review} onSave={saveReview} /></div>
+      <div className="mt-4"><MonthReviewEditor key={month} month={month} value={review} auto={weeklyAuto} onSave={saveReview} /></div>
 
       <Sheet open={!!detail} onOpenChange={(o) => !o && setDetail(null)} title={`${detail?.name ?? ''} · ${monthLabel(month)}`} description={`${detailTx.length}건 · 합계 ${formatWon(sum(detailTx.map((t) => t.amount)))}`}>
         {detailTx.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">기록이 없어요</p>
