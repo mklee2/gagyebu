@@ -55,9 +55,10 @@ export interface DayEvent {
 
 /** 월말정산 섹션별 사용자 메모 (수입 / 고정 지출 / 변동 지출) */
 export interface MonthNote {
-  id: string; // `${ym}:${group}`
+  id: string; // 정산 피드백: `${ym}:${group}`, 예산 피드백: `${ym}:${group}:budget`
   month: YM;
   group: CategoryGroup;
+  kind?: 'budget' | 'settle'; // 없으면 정산 피드백 (예전 데이터)
   text: string;
 }
 

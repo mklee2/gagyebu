@@ -17,6 +17,7 @@ export interface ShareSection {
   b: number;
   a: number;
   note?: string;
+  budgetNote?: string;
 }
 
 const hasReview = (r: MonthReview) =>
@@ -141,7 +142,7 @@ export function MonthShareCard({ month, sections, donut, advice, review }: { mon
         return (
           <Fragment key={sec.key}>
             {sec.key === 'fixed' && donutBlock}
-          <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: sec.note ? 6 : 16, fontSize: 14, fontVariantNumeric: 'tabular-nums' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: sec.note || sec.budgetNote ? 6 : 16, fontSize: 14, fontVariantNumeric: 'tabular-nums' }}>
             <thead>
               <tr style={{ background: T.panel, color: T.sub, fontSize: 12 }}>
                 <th style={{ textAlign: 'left', padding: '9px 10px', fontSize: 14, color: T.text }}>{sec.title}</th>
@@ -172,9 +173,15 @@ export function MonthShareCard({ month, sections, donut, advice, review }: { mon
               </tr>
             </tbody>
           </table>
+          {sec.budgetNote && (
+            <div style={{ background: T.panel, borderRadius: 10, padding: '10px 12px', marginBottom: 8, fontSize: 13, lineHeight: 1.6 }}>
+              <div style={{ fontWeight: 800, marginBottom: 4 }}>{sec.title} 예산 피드백</div>
+              <div style={{ whiteSpace: 'pre-wrap' }}>{sec.budgetNote}</div>
+            </div>
+          )}
           {sec.note && (
             <div style={{ background: T.panel, borderRadius: 10, padding: '10px 12px', marginBottom: 16, fontSize: 13, lineHeight: 1.6 }}>
-              <div style={{ fontWeight: 800, marginBottom: 4 }}>{sec.title} 피드백</div>
+              <div style={{ fontWeight: 800, marginBottom: 4 }}>{sec.title} 정산 피드백</div>
               <div style={{ whiteSpace: 'pre-wrap' }}>{sec.note}</div>
             </div>
           )}

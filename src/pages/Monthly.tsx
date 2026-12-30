@@ -71,11 +71,12 @@ export default function MonthlyPage() {
     if (r == null) remove('review', [month]);
     else upsert('review', [r]);
   };
-  const noteOf = (g: CategoryGroup) => notes.find((n) => n.id === `${month}:${g}`)?.text ?? '';
-  const saveNote = (g: CategoryGroup, text: string) => {
-    const id = `${month}:${g}`;
+  const noteId = (g: CategoryGroup, kind: 'budget' | 'settle') => (kind === 'budget' ? `${month}:${g}:budget` : `${month}:${g}`);
+  const noteOf = (g: CategoryGroup, kind: 'budget' | 'settle' = 'settle') => notes.find((n) => n.id === noteId(g, kind))?.text ?? '';
+  const saveNote = (g: CategoryGroup, text: string, kind: 'budget' | 'settle' = 'settle') => {
+    const id = noteId(g, kind);
     if (text.trim() === '') remove('note', [id]);
-    else upsert('note', [{ id, month, group: g, text: text.trim() }]);
+    else upsert('note', [{ id, month, group: g, kind, text: text.trim() }]);
   };
   const advice = useMemo(() => {
     const prev = idx.get(addMonths(month, -1)) ?? emptySummary(addMonths(month, -1));
@@ -161,11 +162,11 @@ export default function MonthlyPage() {
 
       <div className="grid gap-4 xl:grid-cols-2">
         <div className="space-y-4">
-          <SectionTable title={`${GROUP_LABEL.income}`} data={inc} income onBudget={setBudget} onHide={hideCategory} onRestore={restoreCategory} onOpen={setDetail} note={noteOf('income')} onNote={(t) => saveNote('income', t)} month={month} />
-          <SectionTable title={`${GROUP_LABEL.fixed}`} data={fix} onBudget={setBudget} onHide={hideCategory} onRestore={restoreCategory} onOpen={setDetail} note={noteOf('fixed')} onNote={(t) => saveNote('fixed', t)} month={month} />
+          <SectionTable title={`${GROUP_LABEL.income}`} data={inc} income onBudget={setBudget} onHide={hideCategory} onRestore={restoreCategory} onOpen={setDetail} note={noteOf('income')} onNote={(t) => saveNote('income', t)} noteBudget={noteOf('income', 'budget')} onNoteBudget={(t) => saveNote('income', t, 'budget')} month={month} />
+          <SectionTable title={`${GROUP_LABEL.fixed}`} data={fix} onBudget={setBudget} onHide={hideCategory} onRestore={restoreCategory} onOpen={setDetail} note={noteOf('fixed')} onNote={(t) => saveNote('fixed', t)} noteBudget={noteOf('fixed', 'budget')} onNoteBudget={(t) => saveNote('fixed', t, 'budget')} month={month} />
         </div>
         <div className="space-y-4">
-          <SectionTable title={`${GROUP_LABEL.variable}`} data={vari} onBudget={setBudget} onHide={hideCategory} onRestore={restoreCategory} onOpen={setDetail} note={noteOf('variable')} onNote={(t) => saveNote('variable', t)} month={month} />
+          <SectionTable title={`${GROUP_LABEL.variable}`} data={vari} onBudget={setBudget} onHide={hideCategory} onRestore={restoreCategory} onOpen={setDetail} note={noteOf('variable')} onNote={(t) => saveNote('variable', t)} noteBudget={noteOf('variable', 'budget')} onNoteBudget={(t) => saveNote('variable', t, 'budget')} month={month} />
           <Card className="flex items-center justify-between bg-foreground px-5 py-4 text-background">
             <span className="font-bold">지출 총계</span>
             <span className="num text-right text-sm"><span className="opacity-60">예산 {formatWon(expB)} · </span><b className="text-lg">{formatWon(expA)}</b></span>
@@ -183,9 +184,9 @@ export default function MonthlyPage() {
         <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
           <div ref={cardRef} style={{ width: 720 }}>
             <MonthShareCard month={month} donut={donutRows} advice={advice} review={review} sections={[
-              { key: 'income', title: '수입', income: true, note: noteOf('income'), ...inc },
-              { key: 'fixed', title: '고정 지출', note: noteOf('fixed'), ...fix },
-              { key: 'variable', title: '변동 지출', note: noteOf('variable'), ...vari },
+              { key: 'income', title: '수입', income: true, note: noteOf('income'), budgetNote: noteOf('income', 'budget'), ...inc },
+              { key: 'fixed', title: '고정 지출', note: noteOf('fixed'), budgetNote: noteOf('fixed', 'budget'), ...fix },
+              { key: 'variable', title: '변동 지출', note: noteOf('variable'), budgetNote: noteOf('variable', 'budget'), ...vari },
             ]} />
           </div>
         </div>
@@ -230,10 +231,10 @@ function Summary({ label, value, sub, tone }: { label: string; value: number; su
   );
 }
 
-function SectionTable({ title, data, income, onBudget, onHide, onRestore, onOpen, note, onNote, month }: {
+function SectionTable({ title, data, income, onBudget, onHide, onRestore, onOpen, note, onNote, noteBudget, onNoteBudget, month }: {
   title: string; data: { rows: { c: Category; budget: number; actual: number }[]; hidden: Category[]; b: number; a: number }; income?: boolean;
   onBudget(c: Category, v: number | null): void; onHide(c: Category): void; onRestore(c: Category): void; onOpen(c: Category): void;
-  note: string; onNote(text: string): void; month: YM;
+  note: string; onNote(text: string): void; noteBudget: string; onNoteBudget(text: string): void; month: YM;
 }) {
   // 엑셀과 동일: 수입 오차 = 실제-예산, 지출 오차 = 예산-실제 (양수면 좋음)
   const diff = (b: number, a: number) => (income ? a - b : b - a);
@@ -296,7 +297,8 @@ function SectionTable({ title, data, income, onBudget, onHide, onRestore, onOpen
           ))}
         </div>
       )}
-      <NoteBox key={month} value={note} onSave={onNote} label={`${title} 피드백`} />
+      <NoteBox key={`${month}-budget`} value={noteBudget} onSave={onNoteBudget} label={`${title} 예산 피드백`} />
+      <NoteBox key={`${month}-settle`} value={note} onSave={onNote} label={`${title} 정산 피드백`} />
     </Card>
   );
 }
