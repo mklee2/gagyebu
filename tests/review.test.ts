@@ -42,6 +42,15 @@ describe('weekAutoReview', () => {
     expect(w1.diff).toBe(-20000);
   });
 
+  it('달이 바뀌는 주는 그 달 날짜만 센다 (12월 5주차의 1월 1~2일 제외)', () => {
+    const txns = [tx('a', '2027-01-01', 'dine', 30000), tx('b', '2026-12-30', 'food', 5000)];
+    const plans = [plan('p', '2027-01-02', 99000), plan('q', '2026-12-28', 10000)];
+    const weeks = weekAutoReview('2026-12', txns, plans, cats, today);
+    const w5 = weeks.find((w) => w.week === 5)!;
+    // 12/27~12/31만 센다: 계획 10000, 지출 5000, 외식 0, 무지출은 12/27~31 중 지출 없는 날 4일
+    expect(w5).toEqual({ week: 5, noSpend: 4, diff: 5000, dining: 0 });
+  });
+
   it('오늘 이후 날짜는 무지출 데이에서 뺀다', () => {
     const [w1] = weekAutoReview('2026-03', [], [], cats, '2026-03-03');
     // 1~3일만 셈: 지출이 없으니 3일
