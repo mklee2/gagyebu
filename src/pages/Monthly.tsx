@@ -144,8 +144,8 @@ export default function MonthlyPage() {
         } />
 
       <div className="mb-4 grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
-        <Summary label="수입" value={inc.a} sub={`예산 ${formatWon(inc.b)}`} tone="income" labelTone="income" />
-        <Summary label="지출" value={expA} sub={`예산 ${formatWon(expB)}`} tone="expense" labelTone="expense" />
+        <Summary label="수입" value={inc.a} sub={`예산 ${formatWon(inc.b)}`} tone="income" />
+        <Summary label="지출" value={expA} sub={`예산 ${formatWon(expB)}`} tone="expense" />
         <Summary label="잔액 (수입-지출)" value={inc.a - expA} sub={`예산 기준 ${formatWon(inc.b - expB)}`} />
         <Summary label="지출 예산 오차" value={expB - expA} sub={expB - expA >= 0 ? '예산 안에서 썼어요' : '예산을 넘었어요'} tone={expB - expA >= 0 ? 'income' : 'expense'} />
       </div>
@@ -211,10 +211,10 @@ function AdviceList({ title, tone, items }: { title: string; tone: 'income' | 'e
   );
 }
 
-function Summary({ label, value, sub, tone, labelTone }: { label: string; value: number; sub: string; tone?: 'income' | 'expense'; labelTone?: 'income' | 'expense' }) {
+function Summary({ label, value, sub, tone }: { label: string; value: number; sub: string; tone?: 'income' | 'expense' }) {
   return (
     <Card className="px-4 py-4 sm:px-5">
-      <p className={cn('text-xs font-semibold text-muted-foreground', labelTone === 'income' && 'text-income', labelTone === 'expense' && 'text-expense')}>{label}</p>
+      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
       <p className={cn('num mt-1 truncate text-lg font-extrabold sm:text-2xl', tone === 'income' && 'text-positive', tone === 'expense' && 'text-expense')}>{formatWon(value)}</p>
       <p className="mt-0.5 truncate text-xs text-muted-foreground">{sub}</p>
     </Card>
@@ -250,7 +250,7 @@ function SectionTable({ title, data, income, onBudget, onOpen, note, onNote, mon
                   </button>
                 </td>
                 <td className="px-1 py-1"><BudgetCell value={budget} onSave={(v) => onBudget(c, v)} /></td>
-                <td className={cn('num px-3 py-1.5 text-right font-semibold sm:px-2', income ? 'text-positive' : d < 0 && 'text-expense sm:text-foreground')}>
+                <td className={cn('num px-3 py-1.5 text-right font-semibold sm:px-2', d < 0 && 'text-expense sm:text-foreground')}>
                   <button onClick={() => onOpen(c)} className="hover:text-primary">{actual.toLocaleString('ko-KR')}</button>
                 </td>
                 <td className={cn('num hidden px-3 py-1.5 text-right text-xs font-semibold sm:table-cell sm:px-4', d < 0 ? 'text-expense' : d > 0 ? 'text-positive' : 'text-muted-foreground')}>
@@ -264,7 +264,7 @@ function SectionTable({ title, data, income, onBudget, onOpen, note, onNote, mon
           <tr className="bg-muted/40 font-bold">
             <td className="whitespace-nowrap px-3 py-3 sm:px-4">총계</td>
             <td className="num px-3 py-3 text-right">{data.b.toLocaleString('ko-KR')}</td>
-            <td className={cn('num px-2 py-3 text-right', income && 'text-positive')}>{data.a.toLocaleString('ko-KR')}</td>
+            <td className="num px-2 py-3 text-right">{data.a.toLocaleString('ko-KR')}</td>
             <td className={cn('num hidden px-4 py-3 text-right text-xs sm:table-cell', diff(data.b, data.a) < 0 ? 'text-expense' : 'text-positive')}>{diff(data.b, data.a).toLocaleString('ko-KR')}</td>
           </tr>
         </tfoot>

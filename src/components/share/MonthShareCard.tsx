@@ -88,8 +88,8 @@ export function MonthShareCard({ month, sections, donut, advice, review }: { mon
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 20 }}>
         {([
-          ['수입', formatWon(incA), T.positive, T.income],
-          ['지출', formatWon(expA), T.expense, T.expense],
+          ['수입', formatWon(incA), T.positive, T.sub],
+          ['지출', formatWon(expA), T.expense, T.sub],
           ['잔액 (수입-지출)', formatWon(balance), balance >= 0 ? T.income : T.expense, T.sub],
           [expDiff >= 0 ? '지출 예산 남음' : '지출 예산 초과', formatWon(Math.abs(expDiff)), expDiff >= 0 ? T.positive : T.expense, T.sub],
         ] as const).map(([label, value, color, labelColor]) => (
@@ -176,7 +176,7 @@ export function MonthShareCard({ month, sections, donut, advice, review }: { mon
                       <span style={{ color: c.color }}>●</span> {c.name}
                     </td>
                     <td style={{ textAlign: 'right', padding: '7px 10px', color: T.sub }}>{budget.toLocaleString('ko-KR')}</td>
-                    <td style={{ textAlign: 'right', padding: '7px 10px', fontWeight: 700, color: sec.income ? T.positive : undefined }}>{actual.toLocaleString('ko-KR')}</td>
+                    <td style={{ textAlign: 'right', padding: '7px 10px', fontWeight: 700 }}>{actual.toLocaleString('ko-KR')}</td>
                     <td style={{ textAlign: 'right', padding: '7px 10px', color: diffColor(rd) }}>{diffText(rd)}</td>
                   </tr>
                 );
@@ -184,7 +184,7 @@ export function MonthShareCard({ month, sections, donut, advice, review }: { mon
               <tr style={{ background: T.panel, fontWeight: 800 }}>
                 <td style={{ padding: '9px 10px' }}>{sec.title} 총계</td>
                 <td style={{ textAlign: 'right', padding: '9px 10px' }}>{sec.b.toLocaleString('ko-KR')}</td>
-                <td style={{ textAlign: 'right', padding: '9px 10px', color: sec.income ? T.positive : undefined }}>{sec.a.toLocaleString('ko-KR')}</td>
+                <td style={{ textAlign: 'right', padding: '9px 10px' }}>{sec.a.toLocaleString('ko-KR')}</td>
                 <td style={{ textAlign: 'right', padding: '9px 10px', color: diffColor(d) }}>{diffText(d)}</td>
               </tr>
             </tbody>
