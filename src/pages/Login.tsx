@@ -3,8 +3,28 @@ import { Eye, EyeOff, Loader2, Lock, ShieldCheck, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input, Label } from '@/components/ui/input';
-import { AuthError, hasAnyUser, signIn, signUp, validatePassword, validateUsername } from '@/db/auth';
+import { AuthError, LockedError, hasAnyUser, signIn, signUp, validatePassword, validateUsername, type Session } from '@/db/auth';
 import { useStore } from '@/store/store';
+import { pullAccount } from '@/sync/engine';
+import { syncBeforeLogin } from '@/sync/controller';
+import { syncConfigured } from '@/sync/api';
+
+/**
+ * 이 기기에 없는 아이디이거나, 다른 기기에서 비밀번호를 바꾼 뒤라면 동기화 서버에서 가져와 로그인한다.
+ */
+async function signInOrFetch(username: string, password: string): Promise<Session> {
+  try {
+    return await signIn(username, password);
+  } catch (e) {
+    if (!syncConfigured() || e instanceof LockedError || !(e instanceof AuthError)) throw e;
+    try {
+      await pullAccount(username, password);
+    } catch {
+      throw e; // 서버에서도 맞지 않으면 원래 오류를 보여준다
+    }
+    return signIn(username, password);
+  }
+}
 
 export default function LoginPage() {
   const login = useStore((s) => s.login);
@@ -18,7 +38,8 @@ export default function LoginPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    hasAnyUser().then((has) => { if (!has) setMode('up'); });
+    // 동기화 서버를 쓰는 앱이면 기존 계정으로 들어오는 경우가 많아 로그인 화면을 먼저 보여준다
+    hasAnyUser().then((has) => { if (!has && !syncConfigured()) setMode('up'); });
     setUsername(localStorage.getItem('lastUser') ?? '');
   }, []);
 
@@ -32,8 +53,9 @@ export default function LoginPage() {
     }
     setBusy(true);
     try {
-      const s = mode === 'in' ? await signIn(username, pw) : await signUp(username, pw, name);
+      const s = mode === 'in' ? await signInOrFetch(username, pw) : await signUp(username, pw, name);
       localStorage.setItem('lastUser', s.username);
+      await syncBeforeLogin(s);
       await login(s);
       toast.success(`${s.displayName}님, 환영해요!`);
     } catch (err) {
@@ -93,6 +115,9 @@ export default function LoginPage() {
           <Button type="submit" size="lg" className="w-full" disabled={busy}>
             {busy ? <Loader2 className="animate-spin" /> : <Lock />} {mode === 'in' ? '로그인' : '가입하고 시작하기'}
           </Button>
+          {mode === 'in' && syncConfigured() && (
+            <p className="text-xs leading-relaxed text-muted-foreground">이 기기에 없는 계정이면 동기화 서버에서 가져와요. 처음이라면 회원가입을 눌러 주세요.</p>
+          )}
           {mode === 'up' && (
             <p className="flex gap-2 rounded-xl bg-accent/60 p-3 text-xs leading-relaxed text-accent-foreground">
               <ShieldCheck className="mt-0.5 size-4 shrink-0" />

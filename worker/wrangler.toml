@@ -1,0 +1,13 @@
+name = "gagyebu-sync"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+# 웹앱을 호스팅하는 주소만 허용 (쉼표로 구분)
+[vars]
+ALLOWED_ORIGINS = "https://mklee2.github.io,http://localhost:4173,http://localhost:5173"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gagyebu-sync"
+# 배포 전에 `npx wrangler d1 create gagyebu-sync` 로 만든 ID로 바꿔 주세요.
+database_id = "local-dev"

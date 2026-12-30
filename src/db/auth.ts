@@ -1,4 +1,10 @@
 import { db, type UserRow } from './db';
+
+/** 동기화 모듈과의 순환 참조를 피하려고 늦게 불러온다 */
+async function syncCredentialsHook(userId: string) {
+  const { syncCredentials } = await import('@/sync/engine');
+  await syncCredentials(userId);
+}
 import { derive, importMasterKey, newMasterKey, openBytes, randomBytes, safeEqual, sealBytes, b64, unb64, PBKDF2_ITERATIONS } from '@/lib/crypto';
 
 export interface Session {
@@ -9,6 +15,10 @@ export interface Session {
 }
 
 export class AuthError extends Error {}
+/** 이 기기에 해당 아이디가 없을 때 (서버에서 가져올 수 있다) */
+export class NoLocalUserError extends AuthError {}
+/** 잠금 중일 때 */
+export class LockedError extends AuthError {}
 
 const USERNAME_RE = /^[a-z0-9가-힣_.-]{2,20}$/;
 export function validateUsername(u: string): string | null {
@@ -63,11 +73,11 @@ export async function signIn(username: string, password: string): Promise<Sessio
   if (!user) {
     // 사용자 존재 여부 노출 방지용 더미 연산
     await derive(password, randomBytes(16));
-    throw new AuthError('아이디 또는 비밀번호가 올바르지 않아요.');
+    throw new NoLocalUserError('이 기기에 없는 아이디예요.');
   }
   if (user.lockedUntil > Date.now()) {
     const sec = Math.ceil((user.lockedUntil - Date.now()) / 1000);
-    throw new AuthError(`로그인 시도가 너무 많아요. ${sec}초 후에 다시 시도해 주세요.`);
+    throw new LockedError(`로그인 시도가 너무 많아요. ${sec}초 후에 다시 시도해 주세요.`);
   }
   const { verifier, kek } = await derive(password, unb64(user.salt), user.iterations);
   if (!safeEqual(verifier, user.verifier)) {
@@ -100,6 +110,8 @@ export async function changePassword(userId: string, oldPw: string, newPw: strin
     verifier: next.verifier,
     wrappedKey: await sealBytes(next.kek, raw),
   });
+  // 동기화를 켰다면 서버에도 새 정보를 올린다 (실패해도 로컬 변경은 유지)
+  await syncCredentialsHook(userId).catch((e) => console.error('credentials sync failed', e));
 }
 
 export async function deleteAccount(userId: string, password: string) {
@@ -107,8 +119,9 @@ export async function deleteAccount(userId: string, password: string) {
   if (!user) return;
   const { verifier } = await derive(password, unb64(user.salt), user.iterations);
   if (!safeEqual(verifier, user.verifier)) throw new AuthError('비밀번호가 올바르지 않아요.');
-  await db.transaction('rw', db.users, db.records, async () => {
+  await db.transaction('rw', db.users, db.records, db.outbox, async () => {
     await db.records.where('userId').equals(userId).delete();
+    await db.outbox.where('userId').equals(userId).delete();
     await db.users.delete(userId);
   });
 }

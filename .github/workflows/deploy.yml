@@ -26,6 +26,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          # 저장소 Settings → Variables에 VITE_SYNC_URL(배포한 Worker 주소)을 넣으면 기기 간 동기화가 켜진다
+          VITE_SYNC_URL: ${{ vars.VITE_SYNC_URL }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

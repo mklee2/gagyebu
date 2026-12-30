@@ -4,6 +4,7 @@ import { Toaster, toast } from 'sonner';
 import { useStore, flush } from '@/store/store';
 import { Layout } from '@/components/Layout';
 import LoginPage from '@/pages/Login';
+import { initSync } from '@/sync/controller';
 const DashboardPage = lazy(() => import('@/pages/Dashboard'));
 const WeekPage = lazy(() => import('@/pages/Week'));
 const TxnsPage = lazy(() => import('@/pages/Transactions'));
@@ -42,6 +43,7 @@ export default function App() {
   const session = useStore((s) => s.session);
   const loading = useStore((s) => s.loading);
   useAutoLock();
+  useEffect(() => initSync(), []);
   return (
     <>
       <Toaster position="top-center" richColors closeButton />

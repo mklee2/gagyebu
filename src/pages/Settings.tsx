@@ -9,6 +9,11 @@ import { Sheet } from '@/components/ui/dialog';
 import { useStore, flush } from '@/store/store';
 import { useCategories } from '@/store/selectors';
 import { changePassword, deleteAccount, AuthError } from '@/db/auth';
+import { RefreshCw, Cloud, CloudOff } from 'lucide-react';
+import { disableSync, enableSync, getMeta } from '@/sync/engine';
+import { sync } from '@/sync/controller';
+import { syncConfigured } from '@/sync/api';
+import { useSyncStatus } from '@/sync/status';
 import { download, makeBackup, mergeData, readBackup } from '@/lib/backup';
 import { formatWon, sumBy } from '@/lib/money';
 import { GROUP_LABEL, colorFor } from '@/lib/defaults';
@@ -25,6 +30,7 @@ export default function SettingsPage() {
         <div className="space-y-4">
           <ExcelImport />
           <Backup />
+          <SyncCard />
           <Appearance />
         </div>
         <div className="space-y-4">
@@ -350,6 +356,77 @@ function Account() {
           </>}
         </div>
       </Sheet>
+    </Card>
+  );
+}
+
+/* ---------------- 기기 간 동기화 ---------------- */
+function SyncCard() {
+  const session = useStore((s) => s.session);
+  const st = useSyncStatus();
+  const [busy, setBusy] = useState(false);
+  const [enabled, setEnabled] = useState(() => (session ? getMeta(session.userId).enabled : false));
+  if (!session) return null;
+  const meta = getMeta(session.userId);
+  const lastAt = st.lastSyncAt ?? meta.lastSyncAt;
+  const errText = (e: unknown) => (e instanceof Error ? e.message : '동기화에 실패했어요.');
+
+  const turnOn = async () => {
+    setBusy(true);
+    try {
+      await enableSync(session);
+      setEnabled(true);
+      await sync();
+      toast.success('기기 간 동기화를 켰어요');
+    } catch (e) {
+      toast.error(errText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const turnOff = () => {
+    disableSync(session.userId);
+    setEnabled(false);
+    useSyncStatus.getState().set({ state: 'off' });
+    toast.success('이 기기의 동기화를 껐어요. 서버의 데이터는 그대로 있어요.');
+  };
+  const syncNow = async () => {
+    setBusy(true);
+    await sync();
+    setBusy(false);
+  };
+
+  const label = !syncConfigured()
+    ? '서버 주소가 설정되지 않았어요.'
+    : !enabled
+      ? '꺼짐 · 이 기기의 기록은 아직 서버에 올라가지 않아요.'
+      : st.state === 'syncing'
+        ? '동기화 중…'
+        : st.state === 'error'
+          ? `동기화 실패: ${st.error ?? ''}`
+          : lastAt
+            ? `마지막 동기화 ${new Date(lastAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`
+            : '아직 동기화하지 않았어요.';
+
+  return (
+    <Card>
+      <CardHeader><CardTitle className="flex items-center gap-2">{enabled ? <Cloud className="size-4 text-primary" /> : <CloudOff className="size-4 text-muted-foreground" />}기기 간 동기화</CardTitle></CardHeader>
+      <CardContent className="space-y-3">
+        <p className="text-sm text-muted-foreground">PC와 휴대폰에서 같은 아이디로 로그인하면 기록이 맞춰져요. 서버에는 암호화된 내용만 저장돼요.</p>
+        <p className={cn('rounded-lg bg-muted/60 px-3 py-2 text-sm', st.state === 'error' && 'text-destructive')}>{label}</p>
+        {syncConfigured() && (
+          <div className="flex flex-wrap gap-2">
+            {enabled ? (
+              <>
+                <Button variant="outline" onClick={syncNow} disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : <RefreshCw />} 지금 동기화</Button>
+                <Button variant="ghost" onClick={turnOff} disabled={busy}>이 기기 동기화 끄기</Button>
+              </>
+            ) : (
+              <Button onClick={turnOn} disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : <Cloud />} 동기화 켜기</Button>
+            )}
+          </div>
+        )}
+      </CardContent>
     </Card>
   );
 }

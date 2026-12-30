@@ -22,14 +22,28 @@ export interface RecordRow {
   data: Sealed;
 }
 
+/** 서버로 아직 올리지 않은 변경 (기기 간 동기화용) */
+export interface OutboxRow {
+  pk: string; // records와 같은 키
+  userId: string;
+  kind: Kind;
+  id: string;
+  deleted: boolean;
+  at: number; // 변경 순서 (보낸 뒤 같은 항목이 다시 바뀌었는지 확인용)
+}
+
 export class GagyebuDB extends Dexie {
   users!: Table<UserRow, string>;
   records!: Table<RecordRow, string>;
+  outbox!: Table<OutboxRow, string>;
   constructor(name = 'gagyebu') {
     super(name);
     this.version(1).stores({
       users: 'id, &username',
       records: 'pk, userId, [userId+kind]',
+    });
+    this.version(2).stores({
+      outbox: 'pk, userId',
     });
   }
 }

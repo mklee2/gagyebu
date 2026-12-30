@@ -2,3 +2,5 @@ node_modules
 dist
 *.xlsx
 *.tsbuildinfo
+worker/node_modules
+worker/.wrangler
