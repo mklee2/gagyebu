@@ -37,6 +37,7 @@ export async function readBackup(text: string, password: string): Promise<UserDa
   for (const p of data.plans) assertWon(p.amount);
   // 옛 백업에는 notes가 없을 수 있다
   data.notes = data.notes ?? [];
+  data.reviews = data.reviews ?? [];
   return data;
 }
 
@@ -55,6 +56,7 @@ export function mergeData(a: UserData, b: UserData): UserData {
     meals: m(a.meals, b.meals),
     events: m(a.events, b.events),
     notes: m(a.notes ?? [], b.notes ?? []),
+    reviews: m(a.reviews ?? [], b.reviews ?? []),
   };
 }
 

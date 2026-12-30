@@ -78,6 +78,7 @@ function ExcelImport() {
       meals: mergeById(data.meals, result.meals),
       events: mergeById(data.events, result.events),
       notes: data.notes,
+      reviews: data.reviews,
     };
     await replace(next);
     setBusy(false);

@@ -6,7 +6,7 @@ import type { Session } from './auth';
 const pk = (userId: string, kind: Kind, id: string) => `${userId}|${kind}|${id}`;
 
 export function emptyData(): UserData {
-  return { categories: [], txns: [], budgets: [], plans: [], meals: [], events: [], notes: [] };
+  return { categories: [], txns: [], budgets: [], plans: [], meals: [], events: [], notes: [], reviews: [] };
 }
 
 /** 로그인 시 한 번: 전체 복호화 → 메모리 */

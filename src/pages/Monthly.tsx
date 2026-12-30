@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarPlus, Copy, Download, PieChart as PieIcon, Sparkles } from 'lucide-react';
 import { CategoryDonut } from '@/components/CategoryDonut';
+import { MonthReviewEditor } from '@/components/MonthReviewEditor';
 import { buildAdvice, buildNextBudget } from '@/lib/advice';
 import { toast } from 'sonner';
 import { MonthShareCard } from '@/components/share/MonthShareCard';
@@ -17,7 +18,7 @@ import { useUI } from '@/store/ui';
 import { emptySummary, useCategories, useMonthIndex } from '@/store/selectors';
 import { addMonths, monthLabel, ymOf, type YM } from '@/lib/date';
 import { formatWon, safeParseWon, sum } from '@/lib/money';
-import type { Category, CategoryGroup, Txn } from '@/lib/types';
+import type { Category, CategoryGroup, MonthReview, Txn } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { GROUP_LABEL } from '@/lib/defaults';
 
@@ -57,6 +58,12 @@ export default function MonthlyPage() {
     toast.success(`${monthLabel(next)} 예산을 만들었어요`, { action: { label: '보기', onClick: () => setMonth(next) } });
   };
   const notes = useStore((s) => s.data.notes);
+  const reviews = useStore((s) => s.data.reviews);
+  const review = reviews.find((r) => r.id === month);
+  const saveReview = (r: MonthReview | null) => {
+    if (r == null) remove('review', [month]);
+    else upsert('review', [r]);
+  };
   const noteOf = (g: CategoryGroup) => notes.find((n) => n.id === `${month}:${g}`)?.text ?? '';
   const saveNote = (g: CategoryGroup, text: string) => {
     const id = `${month}:${g}`;
@@ -157,6 +164,8 @@ export default function MonthlyPage() {
         </div>
       </div>
 
+      <div className="mt-4"><MonthReviewEditor key={month} month={month} value={review} onSave={saveReview} /></div>
+
       <Sheet open={!!detail} onOpenChange={(o) => !o && setDetail(null)} title={`${detail?.name ?? ''} · ${monthLabel(month)}`} description={`${detailTx.length}건 · 합계 ${formatWon(sum(detailTx.map((t) => t.amount)))}`}>
         {detailTx.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">기록이 없어요</p>
           : detailTx.map((t) => <TxnRow key={t.id} t={t} cat={detail!} showDate onClick={() => setEdit(t)} />)}
@@ -164,7 +173,7 @@ export default function MonthlyPage() {
       {exporting && (
         <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
           <div ref={cardRef} style={{ width: 720 }}>
-            <MonthShareCard month={month} donut={donutRows} advice={advice} sections={[
+            <MonthShareCard month={month} donut={donutRows} advice={advice} review={review} sections={[
               { key: 'income', title: '수입', income: true, note: noteOf('income'), ...inc },
               { key: 'fixed', title: '고정 지출', note: noteOf('fixed'), ...fix },
               { key: 'variable', title: '변동 지출', note: noteOf('variable'), ...vari },

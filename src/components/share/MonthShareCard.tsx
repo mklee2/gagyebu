@@ -1,4 +1,4 @@
-import type { Category, CategoryGroup } from '@/lib/types';
+import type { Category, CategoryGroup, MonthReview } from '@/lib/types';
 import { Fragment } from 'react';
 import type { YM } from '@/lib/date';
 import { monthLabel } from '@/lib/date';
@@ -19,7 +19,57 @@ export interface ShareSection {
   note?: string;
 }
 
-export function MonthShareCard({ month, sections, donut, advice }: { month: YM; sections: ShareSection[]; donut: DonutRow[]; advice?: Advice }) {
+const hasReview = (r: MonthReview) =>
+  !!r.summary || r.weeks.some((w) => w.noSpend != null || w.diff != null || w.dining != null)
+  || !!r.best.title || r.best.amount != null || !!r.best.text || !!r.worst.title || r.worst.amount != null || !!r.worst.text;
+
+const signed = (n: number) => `${n > 0 ? '+' : ''}${n.toLocaleString('ko-KR')}원`;
+
+function ReviewHighlight({ label, color, h }: { label: string; color: string; h: MonthReview['best'] }) {
+  return (
+    <div style={{ flex: 1, minWidth: 0, background: T.panel, borderRadius: 14, padding: '14px 16px', borderLeft: `5px solid ${color}` }}>
+      <div style={{ fontSize: 12, fontWeight: 800, color }}>{label}</div>
+      <div style={{ fontSize: 16, fontWeight: 800, marginTop: 4, wordBreak: 'keep-all' }}>{h.title || '-'}</div>
+      {h.amount != null && <div style={{ fontSize: 18, fontWeight: 800, color, marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>{formatWon(h.amount)}</div>}
+      {h.text && <div style={{ fontSize: 13, lineHeight: 1.6, color: T.sub, marginTop: 6, whiteSpace: 'pre-wrap' }}>{h.text}</div>}
+    </div>
+  );
+}
+
+function ReviewBlock({ r }: { r: MonthReview }) {
+  const weeks = r.weeks.filter((w) => w.noSpend != null || w.diff != null || w.dining != null);
+  return (
+    <div style={{ marginTop: 22 }}>
+      <div style={{ fontSize: 20, fontWeight: 800, marginBottom: 12 }}>월말 회고</div>
+      {r.summary && (
+        <div style={{ background: T.panel, borderRadius: 14, padding: '16px 18px', marginBottom: 12 }}>
+          <div style={{ fontSize: 14, fontWeight: 800, color: T.primary, marginBottom: 6 }}>총평</div>
+          <div style={{ fontSize: 14, lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>{r.summary}</div>
+        </div>
+      )}
+      {weeks.length > 0 && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 12 }}>
+          {weeks.map((w) => (
+            <div key={w.week} style={{ border: `1px solid ${T.line}`, borderRadius: 12, padding: '10px 12px' }}>
+              <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 6 }}>{w.week}주차</div>
+              {w.noSpend != null && <div style={{ fontSize: 13 }}>무지출 데이 <b>{w.noSpend}회</b></div>}
+              {w.diff != null && <div style={{ fontSize: 13, color: w.diff < 0 ? T.expense : T.positive, fontWeight: 700 }}>차액 {signed(w.diff)}</div>}
+              {w.dining != null && <div style={{ fontSize: 13 }}>외식·배달 <b>{w.dining}회</b></div>}
+            </div>
+          ))}
+        </div>
+      )}
+      {(r.best.title || r.best.amount != null || r.best.text || r.worst.title || r.worst.amount != null || r.worst.text) && (
+        <div style={{ display: 'flex', gap: 10 }}>
+          {(r.best.title || r.best.amount != null || r.best.text) && <ReviewHighlight label="베스트 지출" color={T.positive} h={r.best} />}
+          {(r.worst.title || r.worst.amount != null || r.worst.text) && <ReviewHighlight label="워스트 지출" color={T.expense} h={r.worst} />}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function MonthShareCard({ month, sections, donut, advice, review }: { month: YM; sections: ShareSection[]; donut: DonutRow[]; advice?: Advice; review?: MonthReview }) {
   const expA = sum(sections.filter((s) => !s.income).map((s) => s.a));
   const expB = sum(sections.filter((s) => !s.income).map((s) => s.b));
   const incA = sum(sections.filter((s) => s.income).map((s) => s.a));
@@ -152,6 +202,8 @@ export function MonthShareCard({ month, sections, donut, advice }: { month: YM; 
         <span style={{ fontSize: 15, fontWeight: 700 }}>지출 총계 (예산 {formatWon(expB)})</span>
         <span style={{ fontSize: 20, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{formatWon(expA)}</span>
       </div>
+
+      {review && hasReview(review) && <ReviewBlock r={review} />}
     </div>
   );
 }

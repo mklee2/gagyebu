@@ -60,6 +60,31 @@ export interface MonthNote {
   text: string;
 }
 
+/** 월말 회고: 주차별 기록 한 줄 */
+export interface WeekReview {
+  week: number; // 1~5
+  noSpend: number | null; // 무지출 데이 횟수
+  diff: number | null; // 주간 예정산 차액 (플러스/마이너스)
+  dining: number | null; // 외식·배달 횟수
+}
+
+/** 베스트·워스트 지출 */
+export interface Highlight {
+  title: string;
+  amount: Won | null;
+  text: string;
+}
+
+/** 월말 회고 (총평 · 주차별 기록 · 베스트·워스트 지출) */
+export interface MonthReview {
+  id: YM; // 월 단위로 하나
+  month: YM;
+  summary: string;
+  weeks: WeekReview[];
+  best: Highlight;
+  worst: Highlight;
+}
+
 export interface UserData {
   categories: Category[];
   txns: Txn[];
@@ -68,9 +93,10 @@ export interface UserData {
   meals: Meal[];
   events: DayEvent[];
   notes: MonthNote[];
+  reviews: MonthReview[];
 }
 
-export type Kind = 'category' | 'txn' | 'budget' | 'plan' | 'meal' | 'event' | 'note';
+export type Kind = 'category' | 'txn' | 'budget' | 'plan' | 'meal' | 'event' | 'note' | 'review';
 export const KIND_KEY: Record<Kind, keyof UserData> = {
   category: 'categories',
   txn: 'txns',
@@ -79,6 +105,7 @@ export const KIND_KEY: Record<Kind, keyof UserData> = {
   meal: 'meals',
   event: 'events',
   note: 'notes',
+  review: 'reviews',
 };
 
 export function uid(): string {
