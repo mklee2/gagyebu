@@ -164,7 +164,7 @@ export function buildNextBudget(cur: MonthSummary, byId: ByIdMap): BudgetLine[] 
   const ids = new Set([...cur.byCategory.keys(), ...cur.budgetByCategory.keys()]);
   const out: BudgetLine[] = [];
   for (const id of ids) {
-    if (!isExpense(id, byId)) continue;
+    // 수입도 포함한다 (예산 > 0이면 예산, 없으면 이번 달 실제 금액)
     const budget = cur.budgetByCategory.get(id) ?? 0;
     const actual = cur.byCategory.get(id) ?? 0;
     const amount = budget > 0 ? budget : actual;

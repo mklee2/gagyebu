@@ -55,7 +55,7 @@ describe('다음 달 예산 초안', () => {
     const budgets = [bd('2026-12', 'fun', 100_000), bd('2026-12', 'rent', 800_000)];
     const cur = buildMonthIndex(txns, budgets, byId).get('2026-12')!;
     const plan = Object.fromEntries(buildNextBudget(cur, byId).map((p) => [p.categoryId, p.amount]));
-    expect(plan).toEqual({ food: 420_000, fun: 100_000, rent: 800_000 });
+    expect(plan).toEqual({ inc: 3_000_000, food: 420_000, fun: 100_000, rent: 800_000 });
   });
 });
 
