@@ -1,0 +1,61 @@
+name: Deploy sync worker
+
+# 수동 실행 전용. 실행 전에 저장소 Settings → Secrets and variables → Actions 에
+# CLOUDFLARE_API_TOKEN (Workers·D1 편집 권한) 을 추가해 두세요.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: deploy-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      D1_NAME: gagyebu-sync
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 의존성 설치
+        working-directory: worker
+        run: npm install --no-audit --no-fund
+      - name: D1 데이터베이스 준비
+        working-directory: worker
+        run: |
+          set -euo pipefail
+          if ! npx wrangler d1 list --json | jq -e --arg n "$D1_NAME" 'any(.[]; .name == $n)' >/dev/null; then
+            npx wrangler d1 create "$D1_NAME"
+          fi
+          ID="$(npx wrangler d1 list --json | jq -r --arg n "$D1_NAME" '.[] | select(.name == $n) | .uuid')"
+          echo "D1 id: $ID"
+          sed -i "s/^database_id = .*/database_id = \"$ID\"/" wrangler.toml
+      - name: 스키마 적용
+        working-directory: worker
+        run: npx wrangler d1 execute "$D1_NAME" --remote --file schema.sql
+      - name: Worker 배포
+        id: deploy
+        working-directory: worker
+        run: |
+          set -euo pipefail
+          npx wrangler deploy 2>&1 | tee deploy.log
+          URL="$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1)"
+          test -n "$URL"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "배포 주소: $URL" >> "$GITHUB_STEP_SUMMARY"
+      - name: 배포 확인
+        run: |
+          CODE="$(curl -s -o /dev/null -w '%{http_code}' "${{ steps.deploy.outputs.url }}/api/prelogin?username=none")"
+          echo "prelogin 응답: $CODE (404가 정상)"
+          test "$CODE" = "404"
+      - name: 웹앱 재배포 요청
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main -f sync_url="${{ steps.deploy.outputs.url }}"

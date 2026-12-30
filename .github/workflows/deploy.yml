@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      sync_url:
+        description: '동기화 서버 주소 (비워 두면 저장소 변수 VITE_SYNC_URL 사용)'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -28,7 +33,7 @@ jobs:
       - run: npm run build
         env:
           # 저장소 Settings → Variables에 VITE_SYNC_URL(배포한 Worker 주소)을 넣으면 기기 간 동기화가 켜진다
-          VITE_SYNC_URL: ${{ vars.VITE_SYNC_URL }}
+          VITE_SYNC_URL: ${{ inputs.sync_url || vars.VITE_SYNC_URL }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
