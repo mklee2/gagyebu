@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarPlus, Copy, Download, PieChart as PieIcon, Sparkles } from 'lucide-react';
+import { CalendarPlus, Copy, Download, PieChart as PieIcon, Sparkles, Trash2 } from 'lucide-react';
 import { CategoryDonut } from '@/components/CategoryDonut';
 import { MonthReviewEditor } from '@/components/MonthReviewEditor';
 import { buildAdvice, buildNextBudget } from '@/lib/advice';
@@ -240,6 +240,7 @@ function SectionTable({ title, data, income, onBudget, onOpen, note, onNote, mon
             <th className="w-[28%] px-2 py-3 text-right font-bold">예산</th>
             <th className="w-[24%] px-2 py-3 text-right font-bold">{income ? '수입' : '지출'}</th>
             <th className="hidden w-[22%] px-4 py-3 text-right font-bold sm:table-cell">오차</th>
+            <th className="w-10 px-1 py-3"><span className="sr-only">예산 삭제</span></th>
           </tr>
         </thead>
         <tbody>
@@ -258,6 +259,18 @@ function SectionTable({ title, data, income, onBudget, onOpen, note, onNote, mon
                 </td>
                 <td className={cn('num hidden px-3 py-1.5 text-right text-xs font-semibold sm:table-cell sm:px-4', d < 0 ? 'text-expense' : d > 0 ? 'text-positive' : 'text-muted-foreground')}>
                   {d === 0 ? '0' : `${d > 0 ? '+' : ''}${d.toLocaleString('ko-KR')}`}
+                </td>
+                <td className="px-1 py-1.5 text-center">
+                  {budget > 0 && (
+                    <button aria-label={`${c.name} 예산 삭제`} title="이번 달 예산 삭제" onClick={() => {
+                      const msg = actual > 0
+                        ? `${c.name}의 이번 달 예산을 지울까요?\n거래 기록은 그대로 남고, 항목은 목록에 계속 보여요.`
+                        : `${c.name}의 이번 달 예산을 지울까요?`;
+                      if (confirm(msg)) onBudget(c, null);
+                    }} className="rounded-md p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive">
+                      <Trash2 className="size-4" />
+                    </button>
+                  )}
                 </td>
               </tr>
             );
