@@ -125,8 +125,8 @@ export default function MonthlyPage() {
         } />
 
       <div className="mb-4 grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
-        <Summary label="수입" value={inc.a} sub={`예산 ${formatWon(inc.b)}`} tone="income" />
-        <Summary label="지출" value={expA} sub={`예산 ${formatWon(expB)}`} tone="expense" />
+        <Summary label="수입" value={inc.a} sub={`예산 ${formatWon(inc.b)}`} tone="income" labelTone="income" />
+        <Summary label="지출" value={expA} sub={`예산 ${formatWon(expB)}`} tone="expense" labelTone="expense" />
         <Summary label="잔액 (수입-지출)" value={inc.a - expA} sub={`예산 기준 ${formatWon(inc.b - expB)}`} />
         <Summary label="지출 예산 오차" value={expB - expA} sub={expB - expA >= 0 ? '예산 안에서 썼어요' : '예산을 넘었어요'} tone={expB - expA >= 0 ? 'income' : 'expense'} />
       </div>
@@ -152,7 +152,7 @@ export default function MonthlyPage() {
       {exporting && (
         <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
           <div ref={cardRef} style={{ width: 720 }}>
-            <MonthShareCard month={month} donut={donutRows} sections={[
+            <MonthShareCard month={month} donut={donutRows} advice={advice} sections={[
               { key: 'income', title: '수입', income: true, ...inc },
               { key: 'fixed', title: '고정 지출', ...fix },
               { key: 'variable', title: '변동 지출', ...vari },
@@ -189,10 +189,10 @@ function AdviceList({ title, tone, items }: { title: string; tone: 'income' | 'e
   );
 }
 
-function Summary({ label, value, sub, tone }: { label: string; value: number; sub: string; tone?: 'income' | 'expense' }) {
+function Summary({ label, value, sub, tone, labelTone }: { label: string; value: number; sub: string; tone?: 'income' | 'expense'; labelTone?: 'income' | 'expense' }) {
   return (
     <Card className="px-4 py-4 sm:px-5">
-      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
+      <p className={cn('text-xs font-semibold text-muted-foreground', labelTone === 'income' && 'text-income', labelTone === 'expense' && 'text-expense')}>{label}</p>
       <p className={cn('num mt-1 truncate text-lg font-extrabold sm:text-2xl', tone === 'income' && 'text-income', tone === 'expense' && 'text-expense')}>{formatWon(value)}</p>
       <p className="mt-0.5 truncate text-xs text-muted-foreground">{sub}</p>
     </Card>

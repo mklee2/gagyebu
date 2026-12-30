@@ -6,6 +6,7 @@ import { SHARE_WIDTH } from '@/lib/exportImage';
 import { Cell, Pie, PieChart } from 'recharts';
 import { uniqueColors, type DonutRow } from '@/components/CategoryDonut';
 import { T } from './theme';
+import type { Advice } from '@/lib/advice';
 
 export interface ShareSection {
   key: CategoryGroup;
@@ -16,7 +17,7 @@ export interface ShareSection {
   a: number;
 }
 
-export function MonthShareCard({ month, sections, donut }: { month: YM; sections: ShareSection[]; donut: DonutRow[] }) {
+export function MonthShareCard({ month, sections, donut, advice }: { month: YM; sections: ShareSection[]; donut: DonutRow[]; advice?: Advice }) {
   const expA = sum(sections.filter((s) => !s.income).map((s) => s.a));
   const expB = sum(sections.filter((s) => !s.income).map((s) => s.b));
   const incA = sum(sections.filter((s) => s.income).map((s) => s.a));
@@ -34,15 +35,15 @@ export function MonthShareCard({ month, sections, donut }: { month: YM; sections
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 20 }}>
-        {[
-          ['수입', formatWon(incA), T.income],
-          ['지출', formatWon(expA), T.expense],
-          ['잔액 (수입-지출)', formatWon(balance), balance >= 0 ? T.income : T.expense],
-          [expDiff >= 0 ? '지출 예산 남음' : '지출 예산 초과', formatWon(Math.abs(expDiff)), expDiff >= 0 ? T.income : T.expense],
-        ].map(([label, value, color]) => (
-          <div key={label as string} style={{ background: T.panel, borderRadius: 12, padding: '12px 14px' }}>
-            <div style={{ fontSize: 12, color: T.sub }}>{label}</div>
-            <div style={{ fontSize: 18, fontWeight: 800, color: color as string, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{value}</div>
+        {([
+          ['수입', formatWon(incA), T.income, T.income],
+          ['지출', formatWon(expA), T.expense, T.expense],
+          ['잔액 (수입-지출)', formatWon(balance), balance >= 0 ? T.income : T.expense, T.sub],
+          [expDiff >= 0 ? '지출 예산 남음' : '지출 예산 초과', formatWon(Math.abs(expDiff)), expDiff >= 0 ? T.income : T.expense, T.sub],
+        ] as const).map(([label, value, color, labelColor]) => (
+          <div key={label} style={{ background: T.panel, borderRadius: 12, padding: '12px 14px' }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: labelColor }}>{label}</div>
+            <div style={{ fontSize: 18, fontWeight: 800, color, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{value}</div>
           </div>
         ))}
       </div>
@@ -82,6 +83,23 @@ export function MonthShareCard({ month, sections, donut }: { month: YM; sections
           </div>
         );
       })()}
+
+      {advice && !advice.empty && (
+        <div style={{ background: T.panel, borderRadius: 12, padding: '16px 18px', marginBottom: 20 }}>
+          <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 10 }}>AI 조언</div>
+          {[
+            { title: '잘한 점', items: advice.good, color: T.income },
+            { title: '개선할 점', items: advice.improve, color: T.expense },
+          ].map((g) => (
+            <div key={g.title} style={{ marginBottom: 10 }}>
+              <div style={{ fontSize: 13, fontWeight: 800, color: g.color, marginBottom: 4 }}>{g.title}</div>
+              <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.6 }}>
+                {g.items.map((t) => <li key={t}>{t}</li>)}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
 
       {sections.map((sec) => {
         const d = diffOf(sec, sec.b, sec.a);
