@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarCheck, ChevronLeft, ChevronRight, Download, LayoutGrid, Plus, Table2, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { WeekShareCard } from '@/components/share/WeekShareCard';
+import { WeekHighlightEditor } from '@/components/WeekHighlightEditor';
 import { nextPaint, renderToPngBlob, saveOrShare } from '@/lib/exportImage';
 import { PageHeader } from '@/components/Layout';
 import { Button } from '@/components/ui/button';
@@ -15,7 +16,7 @@ import { useUI } from '@/store/ui';
 import { useCategories, useTxnsByDate } from '@/store/selectors';
 import { addDays, DOW, fromISO, today, weekDays, weekLabel, weekStart, type ISODate } from '@/lib/date';
 import { formatWon, sum, sumBy } from '@/lib/money';
-import { uid, type MealSlot, type Plan, type Txn } from '@/lib/types';
+import { uid, type MealSlot, type Plan, type Txn, type WeekHighlight } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 const SLOTS: { slot: MealSlot; label: string }[] = [
@@ -58,6 +59,14 @@ export default function WeekPage() {
 
   const weekTx = useMemo(() => days.flatMap((d) => (txByDate.get(d) ?? []).filter((t) => byId.get(t.categoryId)?.group !== 'income')), [days, txByDate, byId]);
   const weekPlans = useMemo(() => plans.filter((p) => p.date >= days[0] && p.date <= days[6]), [plans, days]);
+  const weekHighlights = useStore((s) => s.data.weekHighlights);
+  const upsert = useStore((s) => s.upsert);
+  const remove = useStore((s) => s.remove);
+  const highlight = weekHighlights.find((h) => h.id === days[0]);
+  const saveHighlight = (v: WeekHighlight | null) => {
+    if (v == null) remove('weekHighlight', [days[0]]);
+    else upsert('weekHighlight', [v]);
+  };
   const planTotal = sumBy(weekPlans, (p) => p.amount);
   const spent = sumBy(weekTx, (t) => t.amount);
 
@@ -119,10 +128,13 @@ export default function WeekPage() {
           ))}
         </div>
       )}
+      <div className="mt-4">
+        <WeekHighlightEditor key={days[0]} weekStart={days[0]} value={highlight} onSave={saveHighlight} />
+      </div>
       {exporting && (
         <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
           <div ref={cardRef} style={{ width: 720 }}>
-            <WeekShareCard week={week} days={days} txByDate={txByDate} byId={byId} meals={meals} events={events} plans={weekPlans} />
+            <WeekShareCard week={week} days={days} txByDate={txByDate} byId={byId} meals={meals} events={events} plans={weekPlans} highlight={highlight} />
           </div>
         </div>
       )}

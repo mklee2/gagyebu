@@ -94,9 +94,17 @@ export interface UserData {
   events: DayEvent[];
   notes: MonthNote[];
   reviews: MonthReview[];
+  weekHighlights: WeekHighlight[];
 }
 
-export type Kind = 'category' | 'txn' | 'budget' | 'plan' | 'meal' | 'event' | 'note' | 'review';
+/** 주간정산의 베스트·워스트 지출 (주 단위, id는 그 주의 일요일) */
+export interface WeekHighlight {
+  id: ISODate;
+  best: Highlight;
+  worst: Highlight;
+}
+
+export type Kind = 'category' | 'txn' | 'budget' | 'plan' | 'meal' | 'event' | 'note' | 'review' | 'weekHighlight';
 export const KIND_KEY: Record<Kind, keyof UserData> = {
   category: 'categories',
   txn: 'txns',
@@ -106,6 +114,7 @@ export const KIND_KEY: Record<Kind, keyof UserData> = {
   event: 'events',
   note: 'notes',
   review: 'reviews',
+  weekHighlight: 'weekHighlights',
 };
 
 export function uid(): string {

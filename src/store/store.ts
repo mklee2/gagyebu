@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { Session } from '@/db/auth';
 import { emptyData, loadAll, putMany, removeMany, replaceAll } from '@/db/repo';
 import { defaultCategories } from '@/lib/defaults';
-import type { Budget, Category, DayEvent, Kind, Meal, MonthNote, MonthReview, Plan, Txn, UserData } from '@/lib/types';
+import type { Budget, Category, DayEvent, Kind, Meal, MonthNote, MonthReview, Plan, Txn, UserData, WeekHighlight } from '@/lib/types';
 import { KIND_KEY } from '@/lib/types';
 import { toast } from 'sonner';
 import { useUI } from './ui';
@@ -21,7 +21,7 @@ interface State {
   replace(data: UserData): Promise<void>;
 }
 
-export type KindItem<K extends Kind> = K extends 'category' ? Category : K extends 'txn' ? Txn : K extends 'budget' ? Budget : K extends 'plan' ? Plan : K extends 'meal' ? Meal : K extends 'note' ? MonthNote : K extends 'review' ? MonthReview : DayEvent;
+export type KindItem<K extends Kind> = K extends 'category' ? Category : K extends 'txn' ? Txn : K extends 'budget' ? Budget : K extends 'plan' ? Plan : K extends 'meal' ? Meal : K extends 'note' ? MonthNote : K extends 'review' ? MonthReview : K extends 'weekHighlight' ? WeekHighlight : DayEvent;
 
 /** 저장 큐: 메모리는 즉시 반영, 암호화 저장은 순서대로 비동기 처리 */
 let queue: Promise<unknown> = Promise.resolve();

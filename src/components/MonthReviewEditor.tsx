@@ -156,7 +156,7 @@ export function MonthReviewEditor({ month, value, auto, onSave }: {
   );
 }
 
-function HighlightEditor({ title, tone, value, onChange }: {
+export function HighlightEditor({ title, tone, value, onChange }: {
   title: string; tone: 'income' | 'expense';
   value: { title: string; amount: string; text: string };
   onChange(v: { title: string; amount: string; text: string }): void;

@@ -1,11 +1,11 @@
-import type { Category, DayEvent, Meal, Plan, Txn } from '@/lib/types';
+import type { Category, DayEvent, Highlight, Meal, Plan, Txn, WeekHighlight } from '@/lib/types';
 import type { ISODate } from '@/lib/date';
 import { DOW, fromISO, weekLabel } from '@/lib/date';
 import { formatWon, sumBy } from '@/lib/money';
 import { SHARE_WIDTH } from '@/lib/exportImage';
 import { T } from './theme';
 
-export function WeekShareCard({ week, days, txByDate, byId, meals, events, plans }: {
+export function WeekShareCard({ week, days, txByDate, byId, meals, events, plans, highlight }: {
   week: ISODate;
   days: ISODate[];
   txByDate: Map<ISODate, Txn[]>;
@@ -13,6 +13,7 @@ export function WeekShareCard({ week, days, txByDate, byId, meals, events, plans
   meals: Meal[];
   events: DayEvent[];
   plans: Plan[];
+  highlight?: WeekHighlight;
 }) {
   const isExp = (t: Txn) => byId.get(t.categoryId)?.group !== 'income';
   const expOf = (d: ISODate) => (txByDate.get(d) ?? []).filter(isExp);
@@ -85,10 +86,30 @@ export function WeekShareCard({ week, days, txByDate, byId, meals, events, plans
         );
       })}
 
+      {highlight && (hasHighlight(highlight.best) || hasHighlight(highlight.worst)) && (
+        <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
+          {hasHighlight(highlight.best) && <HighlightBox label="베스트 지출" color={T.positive} h={highlight.best} />}
+          {hasHighlight(highlight.worst) && <HighlightBox label="워스트 지출" color={T.expense} h={highlight.worst} />}
+        </div>
+      )}
+
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: T.text, color: '#fff', borderRadius: 12, padding: '14px 18px', marginTop: 8 }}>
         <span style={{ fontSize: 15, fontWeight: 700 }}>이번 주 지출 합계</span>
         <span style={{ fontSize: 20, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{formatWon(spent)}</span>
       </div>
+    </div>
+  );
+}
+
+const hasHighlight = (h: Highlight) => !!(h.title || h.amount != null || h.text);
+
+function HighlightBox({ label, color, h }: { label: string; color: string; h: Highlight }) {
+  return (
+    <div style={{ flex: 1, minWidth: 0, background: T.panel, borderRadius: 14, padding: '14px 16px', borderLeft: `5px solid ${color}` }}>
+      <div style={{ fontSize: 12, fontWeight: 800, color }}>{label}</div>
+      <div style={{ fontSize: 16, fontWeight: 800, marginTop: 4, wordBreak: 'keep-all' }}>{h.title || '-'}</div>
+      {h.amount != null && <div style={{ fontSize: 18, fontWeight: 800, color, marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>{formatWon(h.amount)}</div>}
+      {h.text && <div style={{ fontSize: 13, lineHeight: 1.6, color: T.sub, marginTop: 6, whiteSpace: 'pre-wrap' }}>{h.text}</div>}
     </div>
   );
 }
