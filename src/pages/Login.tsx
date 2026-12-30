@@ -12,9 +12,9 @@ import { syncConfigured } from '@/sync/api';
 /**
  * 이 기기에 없는 아이디이거나, 다른 기기에서 비밀번호를 바꾼 뒤라면 동기화 서버에서 가져와 로그인한다.
  */
-async function signInOrFetch(username: string, password: string): Promise<Session> {
+async function signInOrFetch(username: string, password: string, remember: boolean): Promise<Session> {
   try {
-    return await signIn(username, password);
+    return await signIn(username, password, remember);
   } catch (e) {
     if (!syncConfigured() || e instanceof LockedError || !(e instanceof AuthError)) throw e;
     try {
@@ -22,7 +22,7 @@ async function signInOrFetch(username: string, password: string): Promise<Sessio
     } catch {
       throw e; // 서버에서도 맞지 않으면 원래 오류를 보여준다
     }
-    return signIn(username, password);
+    return signIn(username, password, remember);
   }
 }
 
@@ -34,6 +34,7 @@ export default function LoginPage() {
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [show, setShow] = useState(false);
+  const [remember, setRemember] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -53,7 +54,7 @@ export default function LoginPage() {
     }
     setBusy(true);
     try {
-      const s = mode === 'in' ? await signInOrFetch(username, pw) : await signUp(username, pw, name);
+      const s = mode === 'in' ? await signInOrFetch(username, pw, remember) : await signUp(username, pw, name);
       localStorage.setItem('lastUser', s.username);
       await syncBeforeLogin(s);
       await login(s);
@@ -110,6 +111,12 @@ export default function LoginPage() {
               <Label htmlFor="p2">비밀번호 확인</Label>
               <Input id="p2" type={show ? 'text' : 'password'} autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} required />
             </div>
+          )}
+          {mode === 'in' && (
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="size-4 accent-primary" />
+              이 기기에서 로그인 유지 (새로고침해도 다시 로그인하지 않아요)
+            </label>
           )}
           {error && <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive">{error}</p>}
           <Button type="submit" size="lg" className="w-full" disabled={busy}>

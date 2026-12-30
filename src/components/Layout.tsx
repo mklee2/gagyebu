@@ -3,6 +3,7 @@ import { BarChart3, CalendarDays, Home, ListOrdered, LogOut, Plus, Receipt, Sett
 import { Suspense, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useStore, flush } from '@/store/store';
+import { forgetRemembered } from '@/db/auth';
 import { TxnEditor } from './TxnEditor';
 import { Button } from './ui/button';
 
@@ -41,7 +42,7 @@ export function Layout() {
             </NavLink>
           ))}
         </nav>
-        <button onClick={async () => { await flush(); logout(); }} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-muted-foreground hover:bg-muted">
+        <button onClick={async () => { await flush(); await forgetRemembered(); logout(); }} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-muted-foreground hover:bg-muted">
           <LogOut className="size-[18px]" /> 로그아웃
         </button>
       </aside>

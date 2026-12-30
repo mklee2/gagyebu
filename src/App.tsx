@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster, toast } from 'sonner';
 import { useStore, flush } from '@/store/store';
 import { Layout } from '@/components/Layout';
 import LoginPage from '@/pages/Login';
 import { initSync } from '@/sync/controller';
+import { restoreRemembered } from '@/db/auth';
 const DashboardPage = lazy(() => import('@/pages/Dashboard'));
 const WeekPage = lazy(() => import('@/pages/Week'));
 const TxnsPage = lazy(() => import('@/pages/Transactions'));
@@ -42,20 +43,31 @@ function useAutoLock() {
 export default function App() {
   const session = useStore((s) => s.session);
   const loading = useStore((s) => s.loading);
+  const [restoring, setRestoring] = useState(true);
   useAutoLock();
   useEffect(() => initSync(), []);
+  // 「이 기기에서 로그인 유지」를 켰다면 새로고침 후 자동으로 다시 열어 준다
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const s = await restoreRemembered().catch(() => null);
+      if (s && live) await useStore.getState().login(s);
+      if (live) setRestoring(false);
+    })();
+    return () => { live = false; };
+  }, []);
   return (
     <>
       <Toaster position="top-center" richColors closeButton />
-      {!session ? (
-        <LoginPage />
-      ) : loading ? (
+      {restoring || loading ? (
         <div className="grid min-h-dvh place-items-center">
           <div className="flex flex-col items-center gap-3 text-muted-foreground">
             <Wallet className="size-10 animate-pulse text-primary" />
             <p className="text-sm">데이터를 안전하게 여는 중…</p>
           </div>
         </div>
+      ) : !session ? (
+        <LoginPage />
       ) : (
         <HashRouter>
           <Suspense fallback={null}>

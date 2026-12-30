@@ -32,10 +32,24 @@ export interface OutboxRow {
   at: number; // 변경 순서 (보낸 뒤 같은 항목이 다시 바뀌었는지 확인용)
 }
 
+/** 이 기기에서만 쓰는 보호 키 (추출 불가). 기억된 로그인 키를 감싸는 데 쓴다 */
+export interface DeviceRow {
+  id: 'device';
+  key: CryptoKey;
+}
+
+/** 「이 기기에서 로그인 유지」를 켰을 때 저장되는 마스터 키 (기기 보호 키로 암호화) */
+export interface RememberRow {
+  userId: string;
+  sealed: Sealed;
+}
+
 export class GagyebuDB extends Dexie {
   users!: Table<UserRow, string>;
   records!: Table<RecordRow, string>;
   outbox!: Table<OutboxRow, string>;
+  device!: Table<DeviceRow, string>;
+  remembered!: Table<RememberRow, string>;
   constructor(name = 'gagyebu') {
     super(name);
     this.version(1).stores({
@@ -44,6 +58,10 @@ export class GagyebuDB extends Dexie {
     });
     this.version(2).stores({
       outbox: 'pk, userId',
+    });
+    this.version(3).stores({
+      device: 'id',
+      remembered: 'userId',
     });
   }
 }

@@ -67,7 +67,45 @@ function lockMs(fails: number) {
   return Math.min(30_000 * 2 ** (fails - 5), 15 * 60_000);
 }
 
-export async function signIn(username: string, password: string): Promise<Session> {
+async function deviceKey(): Promise<CryptoKey> {
+  const row = await db.device.get('device');
+  if (row) return row.key;
+  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  await db.device.put({ id: 'device', key });
+  return key;
+}
+
+/** 로그인 유지를 켜면 마스터 키를 이 기기 보호 키로 감싸 저장한다 */
+async function rememberDevice(userId: string, raw: Uint8Array) {
+  const dk = await deviceKey();
+  await db.remembered.put({ userId, sealed: await sealBytes(dk, raw) });
+}
+
+/** 이 기기에 저장된 로그인을 복원한다. 없거나 풀 수 없으면 null */
+export async function restoreRemembered(): Promise<Session | null> {
+  const row = await db.remembered.toCollection().first();
+  if (!row) return null;
+  const user = await db.users.get(row.userId);
+  const dk = (await db.device.get('device'))?.key;
+  if (!user || !dk) {
+    await db.remembered.clear();
+    return null;
+  }
+  try {
+    const raw = await openBytes(dk, row.sealed);
+    return { userId: user.id, username: user.username, displayName: user.displayName, key: await importMasterKey(raw) };
+  } catch {
+    await db.remembered.clear();
+    return null;
+  }
+}
+
+/** 저장된 로그인을 지운다 (명시적 로그아웃, 계정 삭제, 로그인 유지 해제) */
+export async function forgetRemembered() {
+  await db.remembered.clear();
+}
+
+export async function signIn(username: string, password: string, remember = false): Promise<Session> {
   const uname = username.trim().toLowerCase();
   const user = await db.users.where('username').equals(uname).first();
   if (!user) {
@@ -91,6 +129,8 @@ export async function signIn(username: string, password: string): Promise<Sessio
   const raw = await openBytes(kek, user.wrappedKey);
   const key = await importMasterKey(raw);
   if (user.failedAttempts) await db.users.update(user.id, { failedAttempts: 0, lockedUntil: 0 });
+  if (remember) await rememberDevice(user.id, raw);
+  else await forgetRemembered();
   return { userId: user.id, username: user.username, displayName: user.displayName, key };
 }
 
@@ -119,6 +159,7 @@ export async function deleteAccount(userId: string, password: string) {
   if (!user) return;
   const { verifier } = await derive(password, unb64(user.salt), user.iterations);
   if (!safeEqual(verifier, user.verifier)) throw new AuthError('비밀번호가 올바르지 않아요.');
+  await forgetRemembered();
   await db.transaction('rw', db.users, db.records, db.outbox, async () => {
     await db.records.where('userId').equals(userId).delete();
     await db.outbox.where('userId').equals(userId).delete();
