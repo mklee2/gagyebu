@@ -53,7 +53,7 @@ function ReviewBlock({ r }: { r: MonthReview }) {
             <div key={w.week} style={{ border: `1px solid ${T.line}`, borderRadius: 12, padding: '10px 12px' }}>
               <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 6 }}>{w.week}주차</div>
               {w.noSpend != null && <div style={{ fontSize: 13 }}>무지출 데이 <b>{w.noSpend}회</b></div>}
-              {w.diff != null && <div style={{ fontSize: 13, color: w.diff < 0 ? T.expense : T.positive, fontWeight: 700 }}>차액 {signed(w.diff)}</div>}
+              {w.diff != null && <div style={{ fontSize: 13, color: w.diff < 0 ? T.expense : T.positive, fontWeight: 700 }}>주간 정산 차액 {signed(w.diff)}</div>}
               {w.dining != null && <div style={{ fontSize: 13 }}>외식·배달 <b>{w.dining}회</b></div>}
             </div>
           ))}
@@ -99,6 +99,58 @@ export function MonthShareCard({ month, sections, donut, advice, review }: { mon
           </div>
         ))}
       </div>
+
+      {sections.map((sec) => {
+        const d = diffOf(sec, sec.b, sec.a);
+        return (
+          <Fragment key={sec.key}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: sec.note ? 6 : 16, fontSize: 14, fontVariantNumeric: 'tabular-nums' }}>
+            <thead>
+              <tr style={{ background: T.panel, color: T.sub, fontSize: 12 }}>
+                <th style={{ textAlign: 'left', padding: '9px 10px', fontSize: 14, color: T.text }}>{sec.title}</th>
+                <th style={{ textAlign: 'right', padding: '9px 10px', width: '24%' }}>예산</th>
+                <th style={{ textAlign: 'right', padding: '9px 10px', width: '24%' }}>{sec.income ? '수입' : '지출'}</th>
+                <th style={{ textAlign: 'right', padding: '9px 10px', width: '20%' }}>오차</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sec.rows.map(({ c, budget, actual }) => {
+                const rd = diffOf(sec, budget, actual);
+                return (
+                  <tr key={c.id} style={{ borderBottom: `1px solid ${T.line}` }}>
+                    <td style={{ padding: '7px 10px' }}>
+                      <span style={{ color: c.color }}>●</span> {c.name}
+                    </td>
+                    <td style={{ textAlign: 'right', padding: '7px 10px', color: T.sub }}>{budget.toLocaleString('ko-KR')}</td>
+                    <td style={{ textAlign: 'right', padding: '7px 10px', fontWeight: 700 }}>{actual.toLocaleString('ko-KR')}</td>
+                    <td style={{ textAlign: 'right', padding: '7px 10px', color: diffColor(rd) }}>{diffText(rd)}</td>
+                  </tr>
+                );
+              })}
+              <tr style={{ background: T.panel, fontWeight: 800 }}>
+                <td style={{ padding: '9px 10px' }}>{sec.title} 총계</td>
+                <td style={{ textAlign: 'right', padding: '9px 10px' }}>{sec.b.toLocaleString('ko-KR')}</td>
+                <td style={{ textAlign: 'right', padding: '9px 10px' }}>{sec.a.toLocaleString('ko-KR')}</td>
+                <td style={{ textAlign: 'right', padding: '9px 10px', color: diffColor(d) }}>{diffText(d)}</td>
+              </tr>
+            </tbody>
+          </table>
+          {sec.note && (
+            <div style={{ background: T.panel, borderRadius: 10, padding: '10px 12px', marginBottom: 16, fontSize: 13, lineHeight: 1.6 }}>
+              <div style={{ fontWeight: 800, marginBottom: 4 }}>{sec.title} 피드백</div>
+              <div style={{ whiteSpace: 'pre-wrap' }}>{sec.note}</div>
+            </div>
+          )}
+          </Fragment>
+        );
+      })}
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: T.text, color: '#fff', borderRadius: 12, padding: '14px 18px' }}>
+        <span style={{ fontSize: 15, fontWeight: 700 }}>지출 총계 (예산 {formatWon(expB)})</span>
+        <span style={{ fontSize: 20, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{formatWon(expA)}</span>
+      </div>
+
+      {review && hasReview(review) && <ReviewBlock r={review} />}
 
       {donut.length > 0 && (() => {
         const total = sum(donut.map((r) => r.value));
@@ -153,57 +205,6 @@ export function MonthShareCard({ month, sections, donut, advice, review }: { mon
           ))}
         </div>
       )}
-
-      {sections.map((sec) => {
-        const d = diffOf(sec, sec.b, sec.a);
-        return (
-          <Fragment key={sec.key}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: sec.note ? 6 : 16, fontSize: 14, fontVariantNumeric: 'tabular-nums' }}>
-            <thead>
-              <tr style={{ background: T.panel, color: T.sub, fontSize: 12 }}>
-                <th style={{ textAlign: 'left', padding: '9px 10px', fontSize: 14, color: T.text }}>{sec.title}</th>
-                <th style={{ textAlign: 'right', padding: '9px 10px', width: '24%' }}>예산</th>
-                <th style={{ textAlign: 'right', padding: '9px 10px', width: '24%' }}>{sec.income ? '수입' : '지출'}</th>
-                <th style={{ textAlign: 'right', padding: '9px 10px', width: '20%' }}>오차</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sec.rows.map(({ c, budget, actual }) => {
-                const rd = diffOf(sec, budget, actual);
-                return (
-                  <tr key={c.id} style={{ borderBottom: `1px solid ${T.line}` }}>
-                    <td style={{ padding: '7px 10px' }}>
-                      <span style={{ color: c.color }}>●</span> {c.name}
-                    </td>
-                    <td style={{ textAlign: 'right', padding: '7px 10px', color: T.sub }}>{budget.toLocaleString('ko-KR')}</td>
-                    <td style={{ textAlign: 'right', padding: '7px 10px', fontWeight: 700 }}>{actual.toLocaleString('ko-KR')}</td>
-                    <td style={{ textAlign: 'right', padding: '7px 10px', color: diffColor(rd) }}>{diffText(rd)}</td>
-                  </tr>
-                );
-              })}
-              <tr style={{ background: T.panel, fontWeight: 800 }}>
-                <td style={{ padding: '9px 10px' }}>{sec.title} 총계</td>
-                <td style={{ textAlign: 'right', padding: '9px 10px' }}>{sec.b.toLocaleString('ko-KR')}</td>
-                <td style={{ textAlign: 'right', padding: '9px 10px' }}>{sec.a.toLocaleString('ko-KR')}</td>
-                <td style={{ textAlign: 'right', padding: '9px 10px', color: diffColor(d) }}>{diffText(d)}</td>
-              </tr>
-            </tbody>
-          </table>
-          {sec.note && (
-            <div style={{ background: T.panel, borderRadius: 10, padding: '10px 12px', marginBottom: 16, fontSize: 13, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
-              <span style={{ fontWeight: 800, marginRight: 6 }}>{sec.title} 메모</span>{sec.note}
-            </div>
-          )}
-          </Fragment>
-        );
-      })}
-
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: T.text, color: '#fff', borderRadius: 12, padding: '14px 18px' }}>
-        <span style={{ fontSize: 15, fontWeight: 700 }}>지출 총계 (예산 {formatWon(expB)})</span>
-        <span style={{ fontSize: 20, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{formatWon(expA)}</span>
-      </div>
-
-      {review && hasReview(review) && <ReviewBlock r={review} />}
     </div>
   );
 }

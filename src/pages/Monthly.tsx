@@ -272,7 +272,7 @@ function SectionTable({ title, data, income, onBudget, onOpen, note, onNote, mon
           </tr>
         </tfoot>
       </table>
-      <NoteBox key={month} value={note} onSave={onNote} label={`${title} 메모`} />
+      <NoteBox key={month} value={note} onSave={onNote} label={`${title} 피드백`} />
     </Card>
   );
 }
@@ -282,7 +282,8 @@ function NoteBox({ value, onSave, label }: { value: string; onSave(text: string)
   useEffect(() => setText(value), [value]);
   return (
     <div className="border-t border-border/60 px-3 py-2 sm:px-4">
-      <textarea aria-label={label} placeholder="메모를 남겨 보세요 (칸을 벗어나면 저장)" rows={2} value={text}
+      <p className="px-2 pt-1 text-xs font-bold text-muted-foreground">{label}</p>
+      <textarea aria-label={label} placeholder="피드백을 남겨 보세요 (칸을 벗어나면 저장)" rows={2} value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={() => { if (text.trim() !== value.trim()) onSave(text); }}
         className="w-full resize-none rounded-lg bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-muted-foreground focus:bg-muted/40" />

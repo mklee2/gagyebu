@@ -124,7 +124,7 @@ export function MonthReviewEditor({ month, value, auto, onSave }: {
                 <tr className="text-xs text-muted-foreground">
                   <th className="px-2 py-1 text-left font-semibold">주차</th>
                   <th className="px-2 py-1 text-right font-semibold">무지출 데이(회)</th>
-                  <th className="px-2 py-1 text-right font-semibold">주간 차액(원)</th>
+                  <th className="px-2 py-1 text-right font-semibold">주간 정산 차액(원)</th>
                   <th className="px-2 py-1 text-right font-semibold">외식·배달(회)</th>
                 </tr>
               </thead>
@@ -144,7 +144,7 @@ export function MonthReviewEditor({ month, value, auto, onSave }: {
               </tbody>
             </table>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">차액은 플러스(+)나 마이너스(-)로 입력해요. 비워 둔 칸은 표시하지 않아요.</p>
+          <p className="mt-1 text-xs text-muted-foreground">주간 정산 차액은 플러스(+)나 마이너스(-)로 입력해요. 비워 둔 칸은 표시하지 않아요.</p>
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
