@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Copy, Download, PieChart as PieIcon } from 'lucide-react';
+import { CalendarPlus, Copy, Download, PieChart as PieIcon, Sparkles } from 'lucide-react';
 import { CategoryDonut } from '@/components/CategoryDonut';
+import { buildAdvice, buildNextBudget } from '@/lib/advice';
 import { toast } from 'sonner';
 import { MonthShareCard } from '@/components/share/MonthShareCard';
 import { nextPaint, renderToPngBlob, saveOrShare } from '@/lib/exportImage';
@@ -46,6 +47,17 @@ export default function MonthlyPage() {
     upsert('budget', src.map((b) => ({ ...b, id: `${month}:${b.categoryId}`, month })));
     toast.success('지난달 예산을 복사했어요');
   };
+  const makeNextBudget = () => {
+    const next = addMonths(month, 1);
+    const plan = buildNextBudget(m, byId);
+    if (!plan.length) return toast.error('이번 달 지출이나 예산이 없어서 다음 달 예산을 만들 수 없어요.');
+    if (budgets.some((b) => b.month === next) && !confirm(`${monthLabel(next)} 예산을 이번 달 기준으로 덮어쓸까요?`)) return;
+    remove('budget', budgets.filter((b) => b.month === next).map((b) => b.id));
+    upsert('budget', plan.map((p) => ({ id: `${next}:${p.categoryId}`, month: next, categoryId: p.categoryId, amount: p.amount })));
+    toast.success(`${monthLabel(next)} 예산을 만들었어요`, { action: { label: '보기', onClick: () => setMonth(next) } });
+  };
+  const advice = useMemo(() => buildAdvice(m, idx.get(addMonths(month, -1)) ?? emptySummary(addMonths(month, -1)), byId), [m, idx, byId, month]);
+  const [adviceOpen, setAdviceOpen] = useState(false);
 
   const section = (g: CategoryGroup) => {
     const cats = list.filter((c) => c.group === g || (c.group === g && c.archived));
@@ -99,8 +111,14 @@ export default function MonthlyPage() {
             <Button variant="outline" size="sm" aria-label="그래프 보기" onClick={() => setChart(true)}>
               <PieIcon /><span className="hidden sm:inline">그래프 보기</span>
             </Button>
+            <Button variant="outline" size="sm" aria-label="월말 AI 조언 보기" onClick={() => setAdviceOpen(true)}>
+              <Sparkles /><span className="hidden sm:inline">AI 조언</span>
+            </Button>
             <Button variant="outline" size="sm" aria-label="지난달 예산 복사" onClick={copyPrev}>
               <Copy /><span className="hidden sm:inline">지난달 예산 복사</span>
+            </Button>
+            <Button variant="outline" size="sm" aria-label="다음 달 예산 만들기" onClick={makeNextBudget}>
+              <CalendarPlus /><span className="hidden sm:inline">다음 달 예산 만들기</span>
             </Button>
             <div className="ml-auto sm:ml-0"><MonthPicker value={month} onChange={setMonth} /></div>
           </div>
@@ -145,8 +163,29 @@ export default function MonthlyPage() {
       <Sheet open={chart} onOpenChange={setChart} title={`${monthLabel(month)} 지출 비율`} description="항목별 지출이 이번 달 전체에서 차지하는 비율이에요">
         <CategoryDonut rows={donutRows} total={expA} />
       </Sheet>
+      <Sheet open={adviceOpen} onOpenChange={setAdviceOpen} title={`${monthLabel(month)} AI 조언`} description="지난달과 예산을 기준으로 자동으로 정리했어요">
+        {advice.empty ? <p className="py-8 text-center text-sm text-muted-foreground">이번 달 기록이 없어서 조언을 드릴 수 없어요</p> : (
+          <div className="space-y-5 pb-2">
+            <AdviceList title="잘한 점" tone="income" items={advice.good} />
+            <AdviceList title="개선할 점" tone="expense" items={advice.improve} />
+          </div>
+        )}
+      </Sheet>
       <TxnEditor open={!!edit} onOpenChange={(o) => !o && setEdit(null)} txn={edit} />
     </>
+  );
+}
+
+function AdviceList({ title, tone, items }: { title: string; tone: 'income' | 'expense'; items: string[] }) {
+  return (
+    <section>
+      <h3 className={cn('mb-2 text-sm font-extrabold', tone === 'income' ? 'text-income' : 'text-expense')}>{title}</h3>
+      <ul className="space-y-2">
+        {items.map((t) => (
+          <li key={t} className="rounded-xl bg-muted/50 px-4 py-2.5 text-sm leading-relaxed">{t}</li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
