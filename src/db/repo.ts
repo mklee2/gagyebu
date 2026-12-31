@@ -10,7 +10,7 @@ let seq = 0;
 const nextAt = () => Date.now() * 1000 + (seq++ % 1000);
 
 export function emptyData(): UserData {
-  return { categories: [], txns: [], budgets: [], plans: [], meals: [], events: [], notes: [], reviews: [], weekHighlights: [], roadmaps: [], moneyPlans: [] };
+  return { categories: [], txns: [], budgets: [], plans: [], meals: [], events: [], notes: [], reviews: [], weekHighlights: [], roadmaps: [], moneyPlans: [], yearNotes: [] };
 }
 
 /** 로그인 시 한 번: 전체 복호화 → 메모리 */

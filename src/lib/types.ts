@@ -99,6 +99,7 @@ export interface UserData {
   weekHighlights: WeekHighlight[];
   roadmaps: Roadmap[];
   moneyPlans: MoneyPlan[];
+  yearNotes: YearNote[];
 }
 
 /** 로드맵 단기(1년): 월별 수입 항목, 지출 합계, 실제 저축 */
@@ -165,7 +166,7 @@ export interface WeekHighlight {
   worst: Highlight;
 }
 
-export type Kind = 'category' | 'txn' | 'budget' | 'plan' | 'meal' | 'event' | 'note' | 'review' | 'weekHighlight' | 'roadmap' | 'moneyPlan';
+export type Kind = 'category' | 'txn' | 'budget' | 'plan' | 'meal' | 'event' | 'note' | 'review' | 'weekHighlight' | 'roadmap' | 'moneyPlan' | 'yearNote';
 export const KIND_KEY: Record<Kind, keyof UserData> = {
   category: 'categories',
   txn: 'txns',
@@ -178,8 +179,18 @@ export const KIND_KEY: Record<Kind, keyof UserData> = {
   weekHighlight: 'weekHighlights',
   roadmap: 'roadmaps',
   moneyPlan: 'moneyPlans',
+  yearNote: 'yearNotes',
 };
 
 export function uid(): string {
   return crypto.randomUUID();
+}
+
+/** 통계 화면의 연간 피드백과 AI 조언 (해마다 하나) */
+export interface YearNote {
+  id: string; // `year:${year}`
+  kind: 'yearNote';
+  year: number;
+  feedback: string;
+  advice: string;
 }

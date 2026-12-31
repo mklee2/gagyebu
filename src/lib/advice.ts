@@ -173,3 +173,31 @@ export function buildNextBudget(cur: MonthSummary, byId: ByIdMap, excluded: Set<
   }
   return out;
 }
+
+export interface YearMonthRow { label: string; income: number; expense: number }
+
+/** 한 해 통계로 연간 조언을 만든다. (순수 함수) */
+export function buildYearAdvice(months: YearMonthRow[], ranking: { name: string; value: number }[], totalInc: number, totalExp: number): Advice {
+  const active = months.filter((m) => m.income > 0 || m.expense > 0);
+  if (active.length === 0) return { empty: true, good: [], improve: [], next: [] };
+  const good: string[] = [];
+  const improve: string[] = [];
+  const next: string[] = [];
+  const saved = totalInc - totalExp;
+  if (totalInc > 0) {
+    const rate = Math.round((saved / totalInc) * 100);
+    if (rate >= TARGET_SAVING_RATE * 100) good.push(`연간 저축률이 ${rate}%로 목표 ${TARGET_SAVING_RATE * 100}%를 넘었어요.`);
+    else improve.push(`연간 저축률은 ${rate}%예요. 수입의 ${TARGET_SAVING_RATE * 100}%(${formatWon(Math.round(totalInc * TARGET_SAVING_RATE))})를 목표로 잡아 보세요.`);
+  }
+  if (saved > 0) good.push(`한 해 동안 ${formatWon(saved)}을 남겼어요.`);
+  const deficit = active.filter((m) => m.expense > m.income);
+  if (deficit.length > 0) improve.push(`${deficit.length}개월은 지출이 수입보다 많았어요 (${deficit.map((m) => m.label).join(', ')}).`);
+  const peak = active.reduce((a, b) => (b.expense > a.expense ? b : a));
+  if (peak.expense > 0) improve.push(`${peak.label}에 지출이 가장 많았어요 (${formatWon(peak.expense)}).`);
+  const top = ranking[0];
+  if (top && totalExp > 0 && top.value / totalExp >= 0.3) improve.push(`${top.name}이(가) 연간 지출의 ${pctOf(top.value, totalExp)}%를 차지해요. 이 항목부터 줄여 볼 수 있어요.`);
+  next.push(`내년 저축 목표를 수입의 ${TARGET_SAVING_RATE * 100}%로 정하고, 매달 예산을 그 기준으로 세워 보세요.`);
+  if (ranking.length > 0) next.push(`지출 상위 항목(${ranking.slice(0, 3).map((r) => r.name).join(', ')})의 예산을 먼저 점검해 보세요.`);
+  return { empty: false, good: good.slice(0, 3), improve: improve.slice(0, 3), next: next.slice(0, 3) };
+}
+

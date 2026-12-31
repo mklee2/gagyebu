@@ -41,6 +41,7 @@ export async function readBackup(text: string, password: string): Promise<UserDa
   data.weekHighlights = data.weekHighlights ?? [];
   data.roadmaps = data.roadmaps ?? [];
   data.moneyPlans = data.moneyPlans ?? [];
+  data.yearNotes = data.yearNotes ?? [];
   return data;
 }
 
@@ -63,6 +64,7 @@ export function mergeData(a: UserData, b: UserData): UserData {
     weekHighlights: m(a.weekHighlights ?? [], b.weekHighlights ?? []),
     roadmaps: m(a.roadmaps ?? [], b.roadmaps ?? []),
     moneyPlans: m(a.moneyPlans ?? [], b.moneyPlans ?? []),
+    yearNotes: m(a.yearNotes ?? [], b.yearNotes ?? []),
   };
 }
 

@@ -66,7 +66,7 @@ describe('crypto & auth', () => {
     expect(data.txns[0].amount).toBe(23000);
   }, 60000);
   it('backup roundtrip', async () => {
-    const data = { categories: defaultCategories(), txns: [], budgets: [], plans: [], meals: [], events: [], notes: [], reviews: [], weekHighlights: [], roadmaps: [], moneyPlans: [] };
+    const data = { categories: defaultCategories(), txns: [], budgets: [], plans: [], meals: [], events: [], notes: [], reviews: [], weekHighlights: [], roadmaps: [], moneyPlans: [], yearNotes: [] };
     const b = await makeBackup(data, 'backup-pw');
     expect(JSON.stringify(b)).not.toContain('외식');
     expect((await readBackup(JSON.stringify(b), 'backup-pw')).categories.length).toBe(data.categories.length);

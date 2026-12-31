@@ -1,5 +1,10 @@
-import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Table2, BarChart3 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, Table2, BarChart3, Sparkles, Download } from 'lucide-react';
+import { toast } from 'sonner';
+import { useStore } from '@/store/store';
+import { useCardExport } from '@/components/share/useCardExport';
+import { YearStatsShareCard } from '@/components/share/YearStatsShareCard';
+import { buildYearAdvice, type Advice } from '@/lib/advice';
 import { PageHeader } from '@/components/Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,6 +13,12 @@ import { useCategories, useMonthIndex } from '@/store/selectors';
 import { useUI } from '@/store/ui';
 import { formatWon, sum } from '@/lib/money';
 import { cn } from '@/lib/utils';
+
+/** AI 조언 묶음을 저장용 글로 바꾼다 */
+function adviceToText(a: Advice) {
+  const block = (title: string, items: string[]) => (items.length ? `${title}\n${items.map((t) => `- ${t}`).join('\n')}` : '');
+  return [block('잘한 점', a.good), block('개선할 점', a.improve), block('다음 해에 해볼 것', a.next)].filter(Boolean).join('\n\n');
+}
 
 export default function StatsPage() {
   const { month } = useUI();
@@ -34,6 +45,28 @@ export default function StatsPage() {
   const totalInc = sum(months.map((m) => m.수입));
   const totalExp = sum(months.map((m) => m.지출));
   const activeMonths = months.filter((m) => m.지출 > 0).length;
+
+  const upsert = useStore((s) => s.upsert);
+  const yearNotes = useStore((s) => s.data.yearNotes);
+  const savedNote = (yearNotes ?? []).find((n) => n.id === `year:${year}`);
+  const [feedback, setFeedback] = useState('');
+  const [adviceText, setAdviceText] = useState('');
+  useEffect(() => {
+    setFeedback(savedNote?.feedback ?? '');
+    setAdviceText(savedNote?.advice ?? '');
+  }, [year, savedNote?.feedback, savedNote?.advice]);
+  const yearRows = useMemo(() => months.map((m) => ({ label: m.label, income: m.수입, expense: m.지출 })), [months]);
+  const imgExp = useCardExport(`${year}년통계.png`);
+
+  const makeAdvice = () => {
+    const a = buildYearAdvice(yearRows, ranking, totalInc, totalExp);
+    if (a.empty) return toast.error('이 해에 기록이 없어서 조언을 만들 수 없어요');
+    setAdviceText(adviceToText(a));
+  };
+  const saveNote = () => {
+    upsert('yearNote', [{ id: `year:${year}`, kind: 'yearNote', year, feedback: feedback.trim(), advice: adviceText.trim() }]);
+    toast.success(`${year}년 피드백을 저장했어요`);
+  };
 
   return (
     <>
@@ -87,6 +120,36 @@ export default function StatsPage() {
           </CardContent>
         </Card>
       </div>
+      <Card className="mt-4">
+        <CardHeader>
+          <CardTitle>{year}년 피드백 · AI 조언</CardTitle>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={makeAdvice}><Sparkles /> AI 조언 받기</Button>
+            <Button variant="outline" size="sm" onClick={saveNote}>저장</Button>
+            <Button variant="outline" size="sm" onClick={imgExp.start} disabled={imgExp.exporting}><Download /> 이미지 저장</Button>
+          </div>
+        </CardHeader>
+        <CardContent className="grid gap-3 lg:grid-cols-2">
+          <label className="grid gap-1 text-sm">
+            <span className="font-semibold">AI 조언 (고치거나 직접 써도 돼요)</span>
+            <textarea rows={8} value={adviceText} onChange={(e) => setAdviceText(e.target.value)} placeholder="AI 조언 받기를 누르면 채워져요"
+              className="w-full rounded-xl border border-border/60 bg-card p-3 text-sm outline-none focus:border-primary" />
+          </label>
+          <label className="grid gap-1 text-sm">
+            <span className="font-semibold">내 피드백</span>
+            <textarea rows={8} value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder="한 해를 돌아보며 느낀 점을 적어 보세요"
+              className="w-full rounded-xl border border-border/60 bg-card p-3 text-sm outline-none focus:border-primary" />
+          </label>
+        </CardContent>
+      </Card>
+      {imgExp.dialog}
+      {imgExp.exporting && (
+        <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
+          <div ref={imgExp.ref} style={{ width: 720 }}>
+            <YearStatsShareCard year={year} months={yearRows} totalInc={totalInc} totalExp={totalExp} ranking={ranking} feedback={feedback} advice={adviceText} />
+          </div>
+        </div>
+      )}
     </>
   );
 }

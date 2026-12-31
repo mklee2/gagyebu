@@ -88,6 +88,7 @@ function ExcelImport() {
       weekHighlights: data.weekHighlights,
       roadmaps: data.roadmaps,
       moneyPlans: data.moneyPlans,
+      yearNotes: data.yearNotes,
     };
     await replace(next);
     setBusy(false);
