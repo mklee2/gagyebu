@@ -8,8 +8,8 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 const n = (x: number | null) => x ?? 0;
 const fmt = (v: number) => (v === 0 ? '0' : v.toLocaleString('ko-KR'));
 
-function Feedback({ text }: { text: string }) {
-  if (!text.trim()) return null;
+export function Feedback({ text }: { text?: string }) {
+  if (!text || !text.trim()) return null;
   return (
     <div style={{ background: T.panel, borderRadius: 12, padding: '12px 14px', marginTop: 16 }}>
       <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 6 }}>피드백</div>
@@ -21,7 +21,7 @@ function Feedback({ text }: { text: string }) {
 const cell: React.CSSProperties = { padding: '6px 8px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', borderBottom: `1px solid ${T.line}` };
 const head: React.CSSProperties = { ...cell, textAlign: 'left', fontWeight: 800, background: T.panel };
 
-export function ShortRoadmapCard({ r }: { r: ShortRoadmap }) {
+export function ShortRoadmapCard({ r, feedback }: { r: ShortRoadmap; feedback?: string }) {
   const t = shortTotals(r);
   const income = (i: number) => t.incomeByMonth[i];
   return (
@@ -58,12 +58,12 @@ export function ShortRoadmapCard({ r }: { r: ShortRoadmap }) {
           ))}
         </tbody>
       </table>
-      <Feedback text={r.feedback} />
+      <Feedback text={feedback} />
     </div>
   );
 }
 
-export function YearlyRoadmapCard({ r, title }: { r: YearlyRoadmap; title: string }) {
+export function YearlyRoadmapCard({ r, title, feedback }: { r: YearlyRoadmap; title: string; feedback?: string }) {
   const s = yearlySeries(r);
   const chunks: (typeof s)[] = [];
   for (let i = 0; i < s.length; i += 10) chunks.push(s.slice(i, i + 10));
@@ -92,7 +92,26 @@ export function YearlyRoadmapCard({ r, title }: { r: YearlyRoadmap; title: strin
           </tbody>
         </table>
       ))}
-      <Feedback text={r.feedback} />
+      <Feedback text={feedback} />
     </div>
   );
 }
+
+/** 단기·중기·장기와 통합 피드백을 한 장으로 이어 붙인 이미지 */
+export function RoadmapFullCard({ year, month, short, mid, long, feedback }: { year: number; month: number; short: ShortRoadmap; mid: YearlyRoadmap; long: YearlyRoadmap; feedback?: string }) {
+  return (
+    <div style={{ width: SHARE_WIDTH, background: T.bg, color: T.text, fontFamily: T.font, boxSizing: 'border-box' }}>
+      <div style={{ padding: '28px 28px 0' }}>
+        <div style={{ fontSize: 30, fontWeight: 800 }}>{year}년 {month}월 로드맵</div>
+        <div style={{ fontSize: 14, color: T.sub, marginTop: 4 }}>단기 · 중기 · 장기와 이번 달 피드백</div>
+      </div>
+      <ShortRoadmapCard r={short} />
+      <YearlyRoadmapCard r={mid} title="중기 로드맵 (10년)" />
+      <YearlyRoadmapCard r={long} title="장기 로드맵 (30년)" />
+      <div style={{ padding: '0 28px 28px' }}>
+        <Feedback text={feedback} />
+      </div>
+    </div>
+  );
+}
+

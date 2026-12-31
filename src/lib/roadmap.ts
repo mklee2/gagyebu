@@ -61,7 +61,7 @@ export function snapshotId(kind: 'short' | 'mid' | 'long', year: number, month: 
  * 2) 없으면 그 이전에 가장 가까운 달의 기록 (내용을 이어받고 피드백은 비운다)
  * 3) 그래도 없으면 예전 저장분(월 없음)
  */
-export function pickBase<T extends { id: string; kind?: string; year?: number; startYear?: number; month?: number; feedback: string }>(
+export function pickBase<T extends { id: string; kind?: string; year?: number; startYear?: number; month?: number }>(
   all: T[], kind: 'short' | 'mid' | 'long', year: number, month: number,
 ): { base: T | undefined; copied: boolean } {
   const mine = all.filter((r) => r.kind === kind || r.id === kind);
@@ -101,4 +101,9 @@ export function emptyYearly(kind: 'mid' | 'long', years: number, startYear: numb
     years: Array.from({ length: years }, () => ({ saving: 0, rate: 0.05, event: '', age: null, childAge: null })),
     feedback: '',
   };
+}
+
+/** 월별 통합 피드백의 id. 예: note-2026-03 */
+export function noteId(year: number, month: number): string {
+  return `note-${year}-${String(month).padStart(2, '0')}`;
 }

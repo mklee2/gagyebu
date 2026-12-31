@@ -132,7 +132,16 @@ export interface YearlyRoadmap {
   feedback: string;
 }
 
-export type Roadmap = ShortRoadmap | YearlyRoadmap;
+/** 로드맵 월별 통합 피드백 (단기·중기·장기를 합친 한 칸). id는 'note-연도-월' */
+export interface RoadmapNote {
+  id: string;
+  kind: 'note';
+  year: number;
+  month: number;
+  text: string;
+}
+
+export type Roadmap = ShortRoadmap | YearlyRoadmap | RoadmapNote;
 
 /** 머니플랜 행: 엑셀의 이벤트·세금·병원·자동차세 */
 export type MoneyRowKey = 'event' | 'tax' | 'hospital' | 'car';

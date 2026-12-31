@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickBase, shortTotals, snapshotId, yearlySeries } from '../src/lib/roadmap';
+import { noteId, pickBase, shortTotals, snapshotId, yearlySeries } from '../src/lib/roadmap';
 import type { ShortRoadmap, YearlyRoadmap } from '../src/lib/types';
 
 describe('단기 로드맵', () => {
@@ -75,6 +75,13 @@ describe('월별 기록', () => {
     const legacy = { id: 'short', year: 2026, events: ['old'], feedback: '', incomes: [], expenses: [], actual: [] };
     expect(pickBase([legacy], 'short', 2026, 7).base?.events).toEqual(['old']);
     expect(pickBase([legacy, mk(2026, 2, 'new')], 'short', 2026, 7).base?.events).toEqual(['new']);
+  });
+});
+
+describe('월별 통합 피드백', () => {
+  it('연도와 월로 id를 만든다', () => {
+    expect(noteId(2026, 3)).toBe('note-2026-03');
+    expect(noteId(2026, 12)).not.toBe(noteId(2026, 1));
   });
 });
 
