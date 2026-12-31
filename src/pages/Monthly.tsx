@@ -141,7 +141,7 @@ export default function MonthlyPage() {
         <Summary label="수입" value={inc.a} sub={`예산 ${formatWon(inc.b)}`} tone="income" />
         <Summary label="지출" value={expA} sub={`예산 ${formatWon(expB)}`} tone="expense" />
         <Summary label="잔액 (수입-지출)" value={inc.a - expA} sub={`예산 기준 ${formatWon(inc.b - expB)}`} />
-        <Summary label="지출 예산 오차" value={expB - expA} sub={expB - expA >= 0 ? '예산 안에서 썼어요' : '예산을 넘었어요'} tone={expB - expA >= 0 ? 'income' : 'expense'} />
+        <Summary label="지출 예산 오차" value={expA === 0 ? 0 : expB - expA} sub={expA === 0 ? '지출을 기록하면 표시돼요' : expB - expA >= 0 ? '예산 안에서 썼어요' : '예산을 넘었어요'} tone={expA === 0 || expB - expA >= 0 ? 'income' : 'expense'} />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
@@ -223,7 +223,8 @@ function SectionTable({ title, data, income, onBudget, onHide, onRestore, onOpen
   note: string; onNote(text: string): void; noteBudget: string; onNoteBudget(text: string): void; month: YM;
 }) {
   // 엑셀과 동일: 수입 오차 = 실제-예산, 지출 오차 = 예산-실제 (양수면 좋음)
-  const diff = (b: number, a: number) => (income ? a - b : b - a);
+  // 실제 기록이 없으면(0원) 오차는 0으로 본다 (예산만 세운 달)
+  const diff = (b: number, a: number) => (a === 0 ? 0 : income ? a - b : b - a);
   return (
     <Card className="overflow-hidden">
       <table className="w-full text-[13px] sm:text-sm">

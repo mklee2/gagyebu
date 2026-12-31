@@ -77,8 +77,8 @@ export function MonthShareCard({ month, sections, donut, advice, review, mode = 
   const expB = sum(sections.filter((s) => !s.income).map((s) => s.b));
   const incA = sum(sections.filter((s) => s.income).map((s) => s.a));
   const balance = incA - expA;
-  const expDiff = expB - expA;
-  const diffOf = (sec: ShareSection, b: number, a: number) => (sec.income ? a - b : b - a);
+  const expDiff = expA === 0 ? 0 : expB - expA; // 지출 기록이 없으면 오차 0
+  const diffOf = (sec: ShareSection, b: number, a: number) => (a === 0 ? 0 : sec.income ? a - b : b - a); // 실제 0원이면 오차 0
   const diffText = (d: number) => (d === 0 ? '0' : `${d > 0 ? '+' : ''}${d.toLocaleString('ko-KR')}`);
   const diffColor = (d: number) => (d < 0 ? T.expense : d > 0 ? T.positive : T.sub);
 
