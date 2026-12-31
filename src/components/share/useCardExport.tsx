@@ -106,3 +106,20 @@ export function MaskDialog({
     </div>
   );
 }
+
+/** 월말 이미지를 정산과 예산 중 무엇으로 만들지 고른다 */
+export function ModePicker({ onPick, onCancel }: { onPick(m: 'settle' | 'budget'): void; onCancel(): void }) {
+  return (
+    <div role="dialog" aria-modal="true" aria-label="이미지 종류 고르기" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="w-full max-w-sm rounded-2xl bg-card p-4 shadow-xl">
+        <p className="mb-1 font-bold">어떤 이미지로 만들까요?</p>
+        <p className="mb-4 text-xs text-muted-foreground">정산은 예산과 실제 지출을 함께 보여 줘요. 예산은 예산 금액과 예산 피드백만 보여 줘요.</p>
+        <div className="flex flex-col gap-2">
+          <Button onClick={() => onPick('settle')}>정산 이미지</Button>
+          <Button variant="outline" onClick={() => onPick('budget')}>예산 이미지</Button>
+          <Button variant="ghost" onClick={onCancel}>취소</Button>
+        </div>
+      </div>
+    </div>
+  );
+}

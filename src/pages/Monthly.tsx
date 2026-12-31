@@ -5,7 +5,7 @@ import { MonthReviewEditor } from '@/components/MonthReviewEditor';
 import { buildAdvice, buildNextBudget } from '@/lib/advice';
 import { toast } from 'sonner';
 import { MonthShareCard } from '@/components/share/MonthShareCard';
-import { useCardExport } from '@/components/share/useCardExport';
+import { ModePicker, useCardExport } from '@/components/share/useCardExport';
 import { PageHeader } from '@/components/Layout';
 import { MonthPicker } from '@/components/MonthPicker';
 import { Card } from '@/components/ui/card';
@@ -107,7 +107,9 @@ export default function MonthlyPage() {
     .map((r) => ({ id: r.c.id, name: r.c.name, color: r.c.color, value: r.actual }))
     .sort((a, b) => b.value - a.value);
 
-  const imgExp = useCardExport(`월말정산-${month}.png`);
+  const [imgMode, setImgMode] = useState<'settle' | 'budget'>('settle');
+  const [pickMode, setPickMode] = useState(false);
+  const imgExp = useCardExport(`${imgMode === 'budget' ? '월말예산' : '월말정산'}-${month}.png`);
 
   const detailTx = useMemo(() => detail ? txns.filter((t) => t.categoryId === detail.id && ymOf(t.date) === month).sort((a, b) => a.date.localeCompare(b.date)) : [], [detail, txns, month]);
 
@@ -116,7 +118,7 @@ export default function MonthlyPage() {
       <PageHeader title="월말 정산" subtitle="예산과 실제를 비교해요 · 예산 칸을 눌러 바로 수정"
         right={
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            <Button variant="outline" size="sm" aria-label="이미지 저장" onClick={imgExp.start} disabled={imgExp.exporting}>
+            <Button variant="outline" size="sm" aria-label="이미지 저장" onClick={() => setPickMode(true)} disabled={imgExp.exporting}>
               <Download /><span className="hidden sm:inline">이미지 저장</span>
             </Button>
             <Button variant="outline" size="sm" aria-label="그래프 보기" onClick={() => setChart(true)}>
@@ -162,11 +164,12 @@ export default function MonthlyPage() {
         {detailTx.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">기록이 없어요</p>
           : detailTx.map((t) => <TxnRow key={t.id} t={t} cat={detail!} showDate onClick={() => setEdit(t)} />)}
       </Sheet>
+      {pickMode && <ModePicker onPick={(m) => { setImgMode(m); setPickMode(false); imgExp.start(); }} onCancel={() => setPickMode(false)} />}
       {imgExp.dialog}
       {imgExp.exporting && (
         <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
           <div ref={imgExp.ref} style={{ width: 720 }}>
-            <MonthShareCard month={month} donut={donutRows} advice={advice} review={review} sections={[
+            <MonthShareCard month={month} mode={imgMode} donut={donutRows} advice={advice} review={review} sections={[
               { key: 'income', title: '수입', income: true, note: noteOf('income'), budgetNote: noteOf('income', 'budget'), ...inc },
               { key: 'fixed', title: '고정 지출', note: noteOf('fixed'), budgetNote: noteOf('fixed', 'budget'), ...fix },
               { key: 'variable', title: '변동 지출', note: noteOf('variable'), budgetNote: noteOf('variable', 'budget'), ...vari },
