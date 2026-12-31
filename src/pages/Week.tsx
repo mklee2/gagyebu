@@ -3,7 +3,7 @@ import { CalendarCheck, ChevronLeft, ChevronRight, Download, LayoutGrid, Plus, T
 import { toast } from 'sonner';
 import { WeekShareCard } from '@/components/share/WeekShareCard';
 import { WeekHighlightEditor } from '@/components/WeekHighlightEditor';
-import { nextPaint, renderToPngBlob, saveOrShare } from '@/lib/exportImage';
+import { askMaskAmounts, nextPaint, renderToPngBlob, saveOrShare } from '@/lib/exportImage';
 import { PageHeader } from '@/components/Layout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -37,6 +37,7 @@ export default function WeekPage() {
   const meals = useStore((s) => s.data.meals);
   const events = useStore((s) => s.data.events);
   const [exporting, setExporting] = useState(false);
+  const [mask, setMask] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -44,7 +45,7 @@ export default function WeekPage() {
     (async () => {
       try {
         await nextPaint();
-        const blob = await renderToPngBlob(cardRef.current!);
+        const blob = await renderToPngBlob(cardRef.current!, { mask });
         const r = await saveOrShare(blob, `주간정산-${days[0]}.png`);
         if (r === 'downloaded') toast.success('이미지를 저장했어요');
         if (r === 'shared') toast.success('공유 창을 열었어요');
@@ -55,7 +56,7 @@ export default function WeekPage() {
         setExporting(false);
       }
     })();
-  }, [exporting, days]);
+  }, [exporting, days, mask]);
 
   const weekTx = useMemo(() => days.flatMap((d) => (txByDate.get(d) ?? []).filter((t) => byId.get(t.categoryId)?.group !== 'income')), [days, txByDate, byId]);
   const weekPlans = useMemo(() => plans.filter((p) => p.date >= days[0] && p.date <= days[6]), [plans, days]);
@@ -81,7 +82,7 @@ export default function WeekPage() {
       <PageHeader title={weekLabel(week)} subtitle={`${fromISO(days[0]).getMonth() + 1}월 ${fromISO(days[0]).getDate()}일 ~ ${fromISO(days[6]).getMonth() + 1}월 ${fromISO(days[6]).getDate()}일 · 식단과 예산`}
         right={
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setExporting(true)} disabled={exporting}><Download /> 이미지 저장</Button>
+            <Button variant="outline" size="sm" onClick={() => { setMask(askMaskAmounts()); setExporting(true); }} disabled={exporting}><Download /> 이미지 저장</Button>
             <div className="hidden rounded-xl border border-border/60 bg-card p-1 shadow-sm md:flex">
               <Button variant={view === 'cards' ? 'secondary' : 'ghost'} size="sm" onClick={() => setView('cards')}><LayoutGrid /> 요일</Button>
               <Button variant={view === 'table' ? 'secondary' : 'ghost'} size="sm" onClick={() => setView('table')}><Table2 /> 항목표</Button>

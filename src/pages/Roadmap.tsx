@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useStore } from '@/store/store';
 import { emptyShort, emptyYearly, noteId, pickBase, shortTotals, snapshotId, yearlySeries } from '@/lib/roadmap';
 import { formatWon } from '@/lib/money';
-import { nextPaint, renderToPngBlob, saveOrShare } from '@/lib/exportImage';
+import { askMaskAmounts, nextPaint, renderToPngBlob, saveOrShare } from '@/lib/exportImage';
 import { RoadmapFullCard, ShortRoadmapCard, YearlyRoadmapCard } from '@/components/share/RoadmapShareCard';
 import type { Roadmap, RoadmapNote, ShortRoadmap, YearlyRoadmap } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -141,12 +141,13 @@ function seedFor<T extends ShortRoadmap | YearlyRoadmap>(roadmaps: Roadmap[], ki
 export function useCardExport(filename: string) {
   const ref = useRef<HTMLDivElement>(null);
   const [exporting, setExporting] = useState(false);
+  const maskRef = useRef(false);
   useEffect(() => {
     if (!exporting) return;
     (async () => {
       try {
         await nextPaint();
-        const blob = await renderToPngBlob(ref.current!);
+        const blob = await renderToPngBlob(ref.current!, { mask: maskRef.current });
         const r = await saveOrShare(blob, filename);
         if (r === 'downloaded') toast.success('이미지를 저장했어요');
         if (r === 'shared') toast.success('공유 창을 열었어요');
@@ -158,7 +159,8 @@ export function useCardExport(filename: string) {
       }
     })();
   }, [exporting, filename]);
-  return { ref, exporting, start: () => setExporting(true) };
+  // 저장 버튼을 누르면 금액을 가릴지 묻고, 그 답으로 이미지를 만든다
+  return { ref, exporting, start: () => { maskRef.current = askMaskAmounts(); setExporting(true); } };
 }
 
 export function ExportBar({ onExport, busy }: { onExport(): void; busy: boolean }) {

@@ -5,7 +5,7 @@ import { MonthReviewEditor } from '@/components/MonthReviewEditor';
 import { buildAdvice, buildNextBudget } from '@/lib/advice';
 import { toast } from 'sonner';
 import { MonthShareCard } from '@/components/share/MonthShareCard';
-import { nextPaint, renderToPngBlob, saveOrShare } from '@/lib/exportImage';
+import { askMaskAmounts, nextPaint, renderToPngBlob, saveOrShare } from '@/lib/exportImage';
 import { PageHeader } from '@/components/Layout';
 import { MonthPicker } from '@/components/MonthPicker';
 import { Card } from '@/components/ui/card';
@@ -108,13 +108,14 @@ export default function MonthlyPage() {
     .sort((a, b) => b.value - a.value);
 
   const [exporting, setExporting] = useState(false);
+  const [mask, setMask] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!exporting) return;
     (async () => {
       try {
         await nextPaint();
-        const blob = await renderToPngBlob(cardRef.current!);
+        const blob = await renderToPngBlob(cardRef.current!, { mask });
         const r = await saveOrShare(blob, `월말정산-${month}.png`);
         if (r === 'downloaded') toast.success('이미지를 저장했어요');
         if (r === 'shared') toast.success('공유 창을 열었어요');
@@ -125,7 +126,7 @@ export default function MonthlyPage() {
         setExporting(false);
       }
     })();
-  }, [exporting, month]);
+  }, [exporting, month, mask]);
 
   const detailTx = useMemo(() => detail ? txns.filter((t) => t.categoryId === detail.id && ymOf(t.date) === month).sort((a, b) => a.date.localeCompare(b.date)) : [], [detail, txns, month]);
 
@@ -134,7 +135,7 @@ export default function MonthlyPage() {
       <PageHeader title="월말 정산" subtitle="예산과 실제를 비교해요 · 예산 칸을 눌러 바로 수정"
         right={
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            <Button variant="outline" size="sm" aria-label="이미지 저장" onClick={() => setExporting(true)} disabled={exporting}>
+            <Button variant="outline" size="sm" aria-label="이미지 저장" onClick={() => { setMask(askMaskAmounts()); setExporting(true); }} disabled={exporting}>
               <Download /><span className="hidden sm:inline">이미지 저장</span>
             </Button>
             <Button variant="outline" size="sm" aria-label="그래프 보기" onClick={() => setChart(true)}>
