@@ -21,13 +21,13 @@ export function Feedback({ text }: { text?: string }) {
 const cell: React.CSSProperties = { padding: '6px 8px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', borderBottom: `1px solid ${T.line}` };
 const head: React.CSSProperties = { ...cell, textAlign: 'left', fontWeight: 800, background: T.panel };
 
-export function ShortRoadmapCard({ r, feedback }: { r: ShortRoadmap; feedback?: string }) {
+export function ShortRoadmapCard({ r, feedback, period = 'month' }: { r: ShortRoadmap; feedback?: string; period?: 'month' | 'year' }) {
   const t = shortTotals(r);
   const income = (i: number) => t.incomeByMonth[i];
   return (
     <div style={{ width: SHARE_WIDTH, background: T.bg, color: T.text, fontFamily: T.font, padding: 28, boxSizing: 'border-box' }}>
       <div style={{ borderBottom: `3px solid ${T.primary}`, paddingBottom: 12, marginBottom: 18 }}>
-        <div style={{ fontSize: 26, fontWeight: 800 }}>{r.year}년 {r.month ? `${r.month}월 ` : ''}단기 로드맵</div>
+        <div style={{ fontSize: 26, fontWeight: 800 }}>{r.year}년 {period === 'month' && r.month ? `${r.month}월 ` : ''}단기 로드맵</div>
         <div style={{ fontSize: 14, color: T.sub, marginTop: 4 }}>월별 수입 · 지출 · 저축 계획</div>
       </div>
       <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
@@ -99,16 +99,17 @@ export function YearlyRoadmapCard({ r, title, feedback }: { r: YearlyRoadmap; ti
 }
 
 /** 단기·중기·장기와 통합 피드백을 한 장으로 이어 붙인 이미지 */
-export function RoadmapFullCard({ year, month, short, mid, long, feedback }: { year: number; month: number; short: ShortRoadmap; mid: YearlyRoadmap; long: YearlyRoadmap; feedback?: string }) {
+export function RoadmapFullCard({ year, month, short, mid, long, feedback, period = 'month' }: { year: number; month: number; short: ShortRoadmap; mid: YearlyRoadmap; long: YearlyRoadmap; feedback?: string; period?: 'month' | 'year' }) {
+  const ym = period === 'month' ? `${month}월 ` : '';
   return (
     <div style={{ width: SHARE_WIDTH, background: T.bg, color: T.text, fontFamily: T.font, boxSizing: 'border-box' }}>
       <div style={{ padding: '28px 28px 0' }}>
-        <div style={{ fontSize: 30, fontWeight: 800 }}>{year}년 {month}월 로드맵</div>
+        <div style={{ fontSize: 30, fontWeight: 800 }}>{year}년 {ym}로드맵</div>
         <div style={{ fontSize: 14, color: T.sub, marginTop: 4 }}>단기 · 중기 · 장기와 이번 달 피드백</div>
       </div>
       <ShortRoadmapCard r={short} />
-      <YearlyRoadmapCard r={mid} title="중기 로드맵 (10년)" />
-      <YearlyRoadmapCard r={long} title="장기 로드맵 (30년)" />
+      <YearlyRoadmapCard r={mid} title={`${year}년 ${ym}중기 로드맵`} />
+      <YearlyRoadmapCard r={long} title={`${year}년 ${ym}장기 로드맵`} />
       <div style={{ padding: '0 28px 28px' }}>
         <Feedback text={feedback} />
       </div>

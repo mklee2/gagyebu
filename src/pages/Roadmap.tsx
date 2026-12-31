@@ -70,7 +70,7 @@ export default function RoadmapPage() {
     toast.success(`${st.year}년 ${st.month}월 로드맵을 저장했어요`);
   };
 
-  const fullExp = useCardExport(`로드맵-${st.year}-${st.month}월.png`);
+  const fullExp = useCardExport((p) => (p === 'year' ? `로드맵-${st.year}년.png` : `로드맵-${st.year}-${st.month}월.png`), true);
 
   return (
     <>
@@ -111,7 +111,7 @@ export default function RoadmapPage() {
       {fullExp.dialog}
       {fullExp.exporting && (
         <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
-          <div ref={fullExp.ref}><RoadmapFullCard year={st.year} month={st.month} short={st.short} mid={st.mid} long={st.long} feedback={st.note} /></div>
+          <div ref={fullExp.ref}><RoadmapFullCard year={st.year} month={st.month} short={st.short} mid={st.mid} long={st.long} feedback={st.note} period={fullExp.period} /></div>
         </div>
       )}
     </>
@@ -148,7 +148,7 @@ export function ExportBar({ onExport, busy }: { onExport(): void; busy: boolean 
 
 function ShortTable({ draft, onChange, note }: { draft: ShortRoadmap; onChange(f: (d: ShortRoadmap) => ShortRoadmap): void; note: string }) {
   const t = useMemo(() => shortTotals(draft), [draft]);
-  const exp = useCardExport(`단기로드맵-${draft.year}-${draft.month ?? ''}월.png`);
+  const exp = useCardExport((p) => (p === 'year' ? `단기로드맵-${draft.year}년.png` : `단기로드맵-${draft.year}-${draft.month ?? ''}월.png`), true);
 
   const setRow = (key: 'expenses' | 'actual' | 'events', i: number, v: string) => {
     if (key === 'events') return onChange((d) => ({ ...d, events: d.events.map((x, j) => (j === i ? v : x)) }));
@@ -238,7 +238,7 @@ function ShortTable({ draft, onChange, note }: { draft: ShortRoadmap; onChange(f
       {exp.dialog}
       {exp.exporting && (
         <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
-          <div ref={exp.ref}><ShortRoadmapCard r={draft} feedback={note} /></div>
+          <div ref={exp.ref}><ShortRoadmapCard r={draft} feedback={note} period={exp.period} /></div>
         </div>
       )}
     </>
@@ -248,9 +248,10 @@ function ShortTable({ draft, onChange, note }: { draft: ShortRoadmap; onChange(f
 /* ---------- 중기·장기 (엑셀과 같이 연도가 열로 나열) ---------- */
 
 function YearlyTable({ kind, draft, onChange, note }: { kind: 'mid' | 'long'; draft: YearlyRoadmap; onChange(f: (d: YearlyRoadmap) => YearlyRoadmap): void; note: string }) {
-  const title = kind === 'mid' ? '중기 로드맵 (10년)' : '장기 로드맵 (30년)';
   const series = useMemo(() => yearlySeries(draft), [draft]);
-  const exp = useCardExport(`${kind === 'mid' ? '중기' : '장기'}로드맵-${draft.startYear}-${draft.month ?? ''}월.png`);
+  const kindLabel = kind === 'mid' ? '중기' : '장기';
+  const exp = useCardExport((p) => (p === 'year' ? `${kindLabel}로드맵-${draft.startYear}년.png` : `${kindLabel}로드맵-${draft.startYear}-${draft.month ?? ''}월.png`), true);
+  const imgTitle = `${draft.startYear}년 ${exp.period === 'month' && draft.month ? `${draft.month}월 ` : ''}${kindLabel} 로드맵`;
 
   const setTop = (v: string) => {
     const p = parseNum(v);
@@ -326,7 +327,7 @@ function YearlyTable({ kind, draft, onChange, note }: { kind: 'mid' | 'long'; dr
       {exp.dialog}
       {exp.exporting && (
         <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
-          <div ref={exp.ref}><YearlyRoadmapCard r={draft} title={title} feedback={note} /></div>
+          <div ref={exp.ref}><YearlyRoadmapCard r={draft} title={imgTitle} feedback={note} /></div>
         </div>
       )}
     </>

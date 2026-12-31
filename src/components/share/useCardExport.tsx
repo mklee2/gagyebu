@@ -3,14 +3,20 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { collectMaskGroups, nextPaint, renderToPngBlob, saveOrShare } from '@/lib/exportImage';
 
-type Phase = 'idle' | 'render' | 'ask' | 'save';
+type Phase = 'idle' | 'pick' | 'render' | 'ask' | 'save';
+export type Period = 'month' | 'year';
 
-/** 숨은 카드를 PNG로 저장한다. 저장 전에 가릴 항목을 고르게 한다 */
-export function useCardExport(filename: string) {
+/**
+ * 숨은 카드를 PNG로 저장한다. 저장 전에 (선택) 월/연 기준을 고르게 하고, 가릴 항목을 고르게 한다.
+ * filename은 문자열이거나, 고른 기준에 따라 이름을 만드는 함수다.
+ */
+export function useCardExport(filename: string | ((p: Period) => string), pickPeriod = false) {
   const ref = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<Phase>('idle');
+  const [period, setPeriod] = useState<Period>('month');
   const [groups, setGroups] = useState<string[]>([]);
   const maskRef = useRef<Set<string> | null>(null);
+  const name = typeof filename === 'function' ? filename(period) : filename;
 
   useEffect(() => {
     if (phase === 'render') {
@@ -31,7 +37,7 @@ export function useCardExport(filename: string) {
         try {
           await nextPaint();
           const blob = await renderToPngBlob(ref.current!, { mask: maskRef.current ?? undefined });
-          const r = await saveOrShare(blob, filename);
+          const r = await saveOrShare(blob, name);
           if (r === 'downloaded') toast.success('이미지를 저장했어요');
           if (r === 'shared') toast.success('공유 창을 열었어요');
         } catch (e) {
@@ -43,10 +49,12 @@ export function useCardExport(filename: string) {
         }
       })();
     }
-  }, [phase, filename]);
+  }, [phase, name]);
 
   const dialog =
-    phase === 'ask' ? (
+    phase === 'pick' ? (
+      <PeriodPicker onPick={(p) => { setPeriod(p); setPhase('render'); }} onCancel={() => setPhase('idle')} />
+    ) : phase === 'ask' ? (
       <MaskDialog
         groups={groups}
         onConfirm={(picked) => {
@@ -57,7 +65,30 @@ export function useCardExport(filename: string) {
       />
     ) : null;
 
-  return { ref, exporting: phase !== 'idle', start: () => setPhase('render'), dialog };
+  return {
+    ref,
+    exporting: phase === 'render' || phase === 'ask' || phase === 'save',
+    period,
+    start: () => setPhase(pickPeriod ? 'pick' : 'render'),
+    dialog,
+  };
+}
+
+/** 로드맵 이미지를 월 기준(2027년 1월)으로 만들지, 연 기준(2027년)으로 만들지 고른다 */
+export function PeriodPicker({ onPick, onCancel }: { onPick(p: Period): void; onCancel(): void }) {
+  return (
+    <div role="dialog" aria-modal="true" aria-label="이미지 기준 고르기" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="w-full max-w-sm rounded-2xl bg-card p-4 shadow-xl">
+        <p className="mb-1 font-bold">이미지 제목을 어떤 기준으로 할까요?</p>
+        <p className="mb-4 text-xs text-muted-foreground">월 기준은 「2027년 1월 단기 로드맵」, 연 기준은 「2027년 단기 로드맵」처럼 나와요.</p>
+        <div className="flex flex-col gap-2">
+          <Button onClick={() => onPick('month')}>월 기준</Button>
+          <Button variant="outline" onClick={() => onPick('year')}>연 기준</Button>
+          <Button variant="ghost" onClick={onCancel}>취소</Button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /** 가릴 항목을 체크하는 창 */
