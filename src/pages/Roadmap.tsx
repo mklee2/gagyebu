@@ -41,7 +41,7 @@ export default function RoadmapPage() {
           </button>
         ))}
       </div>
-      {tab === 'short' ? <ShortPanel /> : <YearlyPanel id={tab} />}
+      {tab === 'short' ? <ShortPanel /> : <YearlyPanel key={tab} id={tab} />}
     </>
   );
 }
@@ -112,11 +112,7 @@ function ShortPanel() {
     <>
       <Card className="p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <label className="flex items-center gap-2 text-sm font-semibold">
-            연도
-            <input aria-label="연도" value={draft.year} inputMode="numeric" onChange={(e) => setDraft((d) => ({ ...d, year: Number(e.target.value) || d.year }))}
-              className="w-24 rounded-lg border border-input bg-background px-2 py-1 text-right outline-none focus:border-primary" />
-          </label>
+          <YearSelect label="연도" value={draft.year} onChange={(y) => setDraft((d) => ({ ...d, year: y }))} />
           <div className="flex gap-2">
             <Button size="sm" onClick={onSave}><Save /> 저장</Button>
             <ExportBar onExport={exp.start} busy={exp.exporting} />
@@ -200,7 +196,7 @@ function ShortPanel() {
   );
 }
 
-/* ---------- 중기·장기 ---------- */
+/* ---------- 중기·장기 (엑셀과 같이 연도가 열로 나열) ---------- */
 
 function YearlyPanel({ id }: { id: 'mid' | 'long' }) {
   const years = id === 'mid' ? 10 : 30;
@@ -210,7 +206,7 @@ function YearlyPanel({ id }: { id: 'mid' | 'long' }) {
   const series = useMemo(() => yearlySeries(draft), [draft]);
   const exp = useCardExport(`${id === 'mid' ? '중기' : '장기'}로드맵-${draft.startYear}.png`);
 
-  const setTop = (k: 'startYear' | 'startAge' | 'startChildAge' | 'startAsset', v: string) => {
+  const setTop = (k: 'startAge' | 'startChildAge' | 'startAsset', v: string) => {
     const p = parseNum(v);
     if (p === 'bad') return;
     setDraft((d) => ({ ...d, [k]: p ?? 0 }));
@@ -224,50 +220,66 @@ function YearlyPanel({ id }: { id: 'mid' | 'long' }) {
   };
   const onSave = () => { save(draft); toast.success(`${id === 'mid' ? '중기' : '장기'} 로드맵을 저장했어요`); };
 
+  const rowHead = 'sticky left-0 bg-card px-2 py-1 text-left text-xs font-semibold text-muted-foreground whitespace-nowrap';
   return (
     <>
       <Card className="p-4">
-        <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {([['startYear', '시작 연도'], ['startAge', '내 나이'], ['startChildAge', '아이 나이'], ['startAsset', '현재 자산(원)']] as const).map(([k, label]) => (
+        <div className="mb-3 flex flex-wrap items-end gap-3">
+          <YearSelect label="시작 연도" value={draft.startYear} onChange={(y) => setDraft((d) => ({ ...d, startYear: y }))} />
+          {([['startAge', '내 나이'], ['startChildAge', '아이 나이'], ['startAsset', '현재 자산(원)']] as const).map(([k, label]) => (
             <label key={k} className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
               {label}
               <input aria-label={label} inputMode="numeric" value={show(draft[k])} onChange={(e) => setTop(k, e.target.value)}
-                className="rounded-lg border border-input bg-background px-2 py-1 text-sm text-foreground outline-none focus:border-primary" />
+                className="w-28 rounded-lg border border-input bg-background px-2 py-1 text-sm text-foreground outline-none focus:border-primary" />
             </label>
           ))}
-        </div>
-        <div className="mb-3 flex justify-end gap-2">
-          <Button size="sm" onClick={onSave}><Save /> 저장</Button>
-          <ExportBar onExport={exp.start} busy={exp.exporting} />
+          <div className="ml-auto flex gap-2">
+            <Button size="sm" onClick={onSave}><Save /> 저장</Button>
+            <ExportBar onExport={exp.start} busy={exp.exporting} />
+          </div>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[50rem] text-sm">
-            <thead>
-              <tr className="border-b text-xs text-muted-foreground">
-                <th className="px-2 py-1 text-left">연도</th>
-                <th className="px-2 py-1 text-right">나이</th>
-                <th className="px-2 py-1 text-right">아이</th>
-                <th className="px-2 py-1 text-right">현자산</th>
-                <th className="px-2 py-1 text-right">연저축(원)</th>
-                <th className="px-2 py-1 text-right">수익률(%)</th>
-                <th className="px-2 py-1 text-right">연합계</th>
-                <th className="px-2 py-1 text-left">이벤트</th>
-              </tr>
-            </thead>
+          <table className="text-sm">
             <tbody>
-              {series.map((r, i) => (
-                <tr key={i} className="border-b border-border/40">
-                  <td className="px-2 py-1 font-semibold">{r.year}</td>
-                  <td className="num px-2 py-1 text-right">{r.age}</td>
-                  <td className="num px-2 py-1 text-right">{r.childAge}</td>
-                  <td className="num px-2 py-1 text-right">{Math.round(r.asset).toLocaleString('ko-KR')}</td>
-                  <td className="px-1 py-1"><NumCell label={`${r.year}년 연저축`} value={draft.years[i].saving} onChange={(v) => setYear(i, 'saving', v)} /></td>
-                  <td className="px-1 py-1"><NumCell label={`${r.year}년 수익률`} value={Math.round(draft.years[i].rate * 10000) / 100} onChange={(v) => setYear(i, 'rate', v)} /></td>
-                  <td className="num px-2 py-1 text-right font-semibold">{Math.round(r.end).toLocaleString('ko-KR')}</td>
-                  <td className="px-1 py-1"><input aria-label={`${r.year}년 이벤트`} value={draft.years[i].event} onChange={(e) => setYear(i, 'event', e.target.value)}
-                    className="w-full min-w-[8rem] rounded-md border border-input bg-background px-2 py-1 text-xs outline-none focus:border-primary" /></td>
-                </tr>
-              ))}
+              <tr className="border-b">
+                <th className={rowHead}>년</th>
+                {series.map((r) => <th key={r.year} className="px-2 py-1 text-right font-bold whitespace-nowrap">{r.year}년</th>)}
+              </tr>
+              <tr>
+                <td className={rowHead}>나이</td>
+                {series.map((r) => <td key={r.year} className="num px-2 py-1 text-right">{r.age}</td>)}
+              </tr>
+              <tr>
+                <td className={rowHead}>아이 나이</td>
+                {series.map((r) => <td key={r.year} className="num px-2 py-1 text-right">{r.childAge}</td>)}
+              </tr>
+              <tr className="border-t border-border/50">
+                <td className={rowHead}>1.현 자산</td>
+                {series.map((r) => <td key={r.year} className="num px-2 py-1 text-right">{Math.round(r.asset).toLocaleString('ko-KR')}</td>)}
+              </tr>
+              <tr>
+                <td className={rowHead}>2.연저축액</td>
+                {draft.years.map((y, i) => <td key={i} className="px-1 py-1"><NumCell label={`${series[i].year}년 연저축`} value={y.saving} onChange={(v) => setYear(i, 'saving', v)} /></td>)}
+              </tr>
+              <tr>
+                <td className={rowHead}>합계</td>
+                {series.map((r) => <td key={r.year} className="num px-2 py-1 text-right">{Math.round(r.total).toLocaleString('ko-KR')}</td>)}
+              </tr>
+              <tr>
+                <td className={rowHead}>3.수익률(%)</td>
+                {draft.years.map((y, i) => <td key={i} className="px-1 py-1"><NumCell label={`${series[i].year}년 수익률`} value={Math.round(y.rate * 10000) / 100} onChange={(v) => setYear(i, 'rate', v)} /></td>)}
+              </tr>
+              <tr className="border-t border-border/50 font-bold">
+                <td className={rowHead}>연합계</td>
+                {series.map((r) => <td key={r.year} className="num px-2 py-1 text-right">{Math.round(r.end).toLocaleString('ko-KR')}</td>)}
+              </tr>
+              <tr>
+                <td className={rowHead}>이벤트</td>
+                {draft.years.map((y, i) => (
+                  <td key={i} className="px-1 py-1"><input aria-label={`${series[i].year}년 이벤트`} value={y.event} onChange={(e) => setYear(i, 'event', e.target.value)}
+                    className="w-28 rounded-md border border-input bg-background px-1 py-1 text-xs outline-none focus:border-primary" /></td>
+                ))}
+              </tr>
             </tbody>
           </table>
         </div>
@@ -279,6 +291,20 @@ function YearlyPanel({ id }: { id: 'mid' | 'long' }) {
         </div>
       )}
     </>
+  );
+}
+
+/** 연도 드롭다운. 기본 범위 2020~2060, 저장된 값이 범위 밖이면 그 값도 넣는다 */
+function YearSelect({ label, value, onChange }: { label: string; value: number; onChange(y: number): void }) {
+  const opts = Array.from(new Set([...Array.from({ length: 41 }, (_, i) => 2020 + i), value])).sort((a, b) => a - b);
+  return (
+    <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
+      {label}
+      <select aria-label={label} value={value} onChange={(e) => onChange(Number(e.target.value))}
+        className="rounded-lg border border-input bg-background px-2 py-1 text-sm text-foreground outline-none focus:border-primary">
+        {opts.map((y) => <option key={y} value={y}>{y}년</option>)}
+      </select>
+    </label>
   );
 }
 

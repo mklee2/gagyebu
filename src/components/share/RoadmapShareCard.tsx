@@ -65,33 +65,33 @@ export function ShortRoadmapCard({ r }: { r: ShortRoadmap }) {
 
 export function YearlyRoadmapCard({ r, title }: { r: YearlyRoadmap; title: string }) {
   const s = yearlySeries(r);
+  const chunks: (typeof s)[] = [];
+  for (let i = 0; i < s.length; i += 10) chunks.push(s.slice(i, i + 10));
+  const lab: React.CSSProperties = { ...cell, textAlign: 'left', fontWeight: 700, color: T.sub, whiteSpace: 'nowrap' };
   return (
     <div style={{ width: SHARE_WIDTH, background: T.bg, color: T.text, fontFamily: T.font, padding: 28, boxSizing: 'border-box' }}>
       <div style={{ borderBottom: `3px solid ${T.primary}`, paddingBottom: 12, marginBottom: 18 }}>
         <div style={{ fontSize: 26, fontWeight: 800 }}>{title}</div>
-        <div style={{ fontSize: 14, color: T.sub, marginTop: 4 }}>{r.startYear}년부터 · 현재 자산 {formatWon(r.startAsset)} · 수익률을 반영한 연합계</div>
+        <div style={{ fontSize: 14, color: T.sub, marginTop: 4 }}>{r.startYear}년부터 · 현재 자산 {formatWon(r.startAsset)}</div>
       </div>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-        <thead>
-          <tr>
-            {['연도', '나이', '아이', '현자산', '연저축', '수익률', '연합계', '이벤트'].map((h) => <th key={h} style={{ ...head, textAlign: h === '이벤트' ? 'left' : 'right' }}>{h}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {s.map((row) => (
-            <tr key={row.year}>
-              <td style={{ ...cell, textAlign: 'left', fontWeight: 700 }}>{row.year}</td>
-              <td style={cell}>{row.age}</td>
-              <td style={cell}>{row.childAge}</td>
-              <td style={cell}>{fmt(Math.round(row.asset))}</td>
-              <td style={cell}>{fmt(row.saving)}</td>
-              <td style={cell}>{Math.round(row.rate * 1000) / 10}%</td>
-              <td style={{ ...cell, fontWeight: 800 }}>{fmt(Math.round(row.end))}</td>
-              <td style={{ ...cell, textAlign: 'left', color: T.sub, whiteSpace: 'pre-wrap' }}>{row.event || ''}</td>
+      {chunks.map((group, gi) => (
+        <table key={gi} style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11, marginBottom: 14 }}>
+          <tbody>
+            <tr>
+              <td style={{ ...head, whiteSpace: 'nowrap' }}>년</td>
+              {group.map((row) => <td key={row.year} style={{ ...head, textAlign: 'right' }}>{row.year}년</td>)}
             </tr>
-          ))}
-        </tbody>
-      </table>
+            <tr><td style={lab}>나이</td>{group.map((row) => <td key={row.year} style={cell}>{row.age}</td>)}</tr>
+            <tr><td style={lab}>아이 나이</td>{group.map((row) => <td key={row.year} style={cell}>{row.childAge}</td>)}</tr>
+            <tr><td style={lab}>1.현 자산</td>{group.map((row) => <td key={row.year} style={cell}>{fmt(Math.round(row.asset))}</td>)}</tr>
+            <tr><td style={lab}>2.연저축액</td>{group.map((row) => <td key={row.year} style={cell}>{fmt(row.saving)}</td>)}</tr>
+            <tr><td style={lab}>합계</td>{group.map((row) => <td key={row.year} style={cell}>{fmt(Math.round(row.total))}</td>)}</tr>
+            <tr><td style={lab}>3.수익률</td>{group.map((row) => <td key={row.year} style={cell}>{Math.round(row.rate * 1000) / 10}%</td>)}</tr>
+            <tr><td style={{ ...lab, color: T.text }}>연합계</td>{group.map((row) => <td key={row.year} style={{ ...cell, fontWeight: 800 }}>{fmt(Math.round(row.end))}</td>)}</tr>
+            <tr><td style={lab}>이벤트</td>{group.map((row) => <td key={row.year} style={{ ...cell, textAlign: 'left', color: T.sub, whiteSpace: 'pre-wrap', minWidth: 60 }}>{row.event || ''}</td>)}</tr>
+          </tbody>
+        </table>
+      ))}
       <Feedback text={r.feedback} />
     </div>
   );
