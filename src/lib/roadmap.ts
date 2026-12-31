@@ -1,5 +1,6 @@
 import type { ShortRoadmap, YearlyRoadmap } from './types';
 
+
 const n = (x: number | null | undefined) => x ?? 0;
 /** 수익률을 한 번도 입력하지 않았을 때 쓰는 값 */
 export const DEFAULT_RATE = 0.05;
@@ -112,3 +113,35 @@ export function emptyYearly(kind: 'mid' | 'long', years: number, startYear: numb
 export function noteId(year: number, month: number): string {
   return `note-${year}-${String(month).padStart(2, '0')}`;
 }
+
+/**
+ * 이전 기록을 새 시작 연도에 맞춰 옮긴다 (중기·장기).
+ * - 현 자산: 새 시작 연도 직전 해의 연합계로 이어간다 (이전 기록이 없으면 그대로)
+ * - 나이·아이 나이: 시작 나이에 연도 차이만큼 더한다 (연도별 입력값은 그 해 나이라 그대로)
+ * - 연도별 행: 연도 차이만큼 앞을 버리고 뒤를 빈 행으로 채워 길이를 유지한다
+ */
+export function shiftYearly(base: YearlyRoadmap, newStartYear: number): YearlyRoadmap {
+  const diff = newStartYear - base.startYear;
+  if (diff === 0) return { ...base, startYear: newStartYear };
+  const n = base.years.length;
+  const blank = () => ({ saving: 0, rate: null, event: '', age: null, childAge: null });
+  if (diff < 0) {
+    // 앞 연도로 가면 앞부분은 빈 행, 현 자산은 이전 기록의 시작 값을 그대로 둔다
+    const pad = Array.from({ length: Math.min(-diff, n) }, blank);
+    return { ...base, startYear: newStartYear, startAge: base.startAge != null ? base.startAge + diff : base.startAge, startChildAge: base.startChildAge != null ? base.startChildAge + diff : base.startChildAge, years: [...pad, ...base.years].slice(0, n) };
+  }
+  const series = yearlySeries(base);
+  const before = Math.min(diff, series.length) - 1;
+  const startAsset = before >= 0 ? series[before].end : base.startAsset;
+  const kept = base.years.slice(diff);
+  const years = [...kept, ...Array.from({ length: n - kept.length }, blank)];
+  return {
+    ...base,
+    startYear: newStartYear,
+    startAsset,
+    startAge: base.startAge != null ? base.startAge + diff : base.startAge,
+    startChildAge: base.startChildAge != null ? base.startChildAge + diff : base.startChildAge,
+    years,
+  };
+}
+

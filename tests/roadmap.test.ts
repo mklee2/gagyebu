@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { noteId, pickBase, shortTotals, snapshotId, yearlySeries } from '../src/lib/roadmap';
+import { noteId, pickBase, shiftYearly, shortTotals, snapshotId, yearlySeries } from '../src/lib/roadmap';
 import type { ShortRoadmap, YearlyRoadmap } from '../src/lib/types';
 
 describe('단기 로드맵', () => {
@@ -83,3 +83,32 @@ describe('월별 통합 피드백', () => {
     expect(noteId(2026, 12)).not.toBe(noteId(2026, 1));
   });
 });
+
+describe('로드맵 연도 옮기기 (shiftYearly)', () => {
+  const base: YearlyRoadmap = {
+    id: 'long-2026-12', kind: 'long', startYear: 2026, month: 12, startAge: 40, startChildAge: 5, startAsset: 1_000_000,
+    years: [
+      { saving: 600_000, rate: null, event: 'A', age: null, childAge: null },
+      { saving: 100_000, rate: null, event: 'B', age: null, childAge: null },
+      { saving: 0, rate: null, event: '', age: null, childAge: null },
+    ],
+    feedback: '',
+  };
+  it('같은 연도면 그대로', () => {
+    const r = shiftYearly(base, 2026);
+    expect(r.startAsset).toBe(1_000_000);
+    expect(r.years[0].event).toBe('A');
+  });
+  it('다음 해로 옮기면 자산은 앞 해 연합계, 행과 나이는 한 칸씩 밀린다', () => {
+    const r = shiftYearly(base, 2027);
+    expect(r.startYear).toBe(2027);
+    expect(r.startAsset).toBe(1_600_000);
+    expect(r.startAge).toBe(41);
+    expect(r.startChildAge).toBe(6);
+    expect(r.years).toHaveLength(3);
+    expect(r.years[0].event).toBe('B');
+    expect(r.years[0].saving).toBe(100_000);
+    expect(r.years[2].saving).toBe(0);
+  });
+});
+

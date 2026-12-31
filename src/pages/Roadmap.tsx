@@ -5,7 +5,7 @@ import { PageHeader } from '@/components/Layout';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useStore } from '@/store/store';
-import { emptyShort, emptyYearly, noteId, pickBase, shortTotals, snapshotId, yearlySeries } from '@/lib/roadmap';
+import { emptyShort, emptyYearly, noteId, pickBase, shiftYearly, shortTotals, snapshotId, yearlySeries } from '@/lib/roadmap';
 import { formatWon } from '@/lib/money';
 import { useCardExport } from '@/components/share/useCardExport';
 import { RoadmapFullCard, ShortRoadmapCard, YearlyRoadmapCard } from '@/components/share/RoadmapShareCard';
@@ -135,7 +135,9 @@ function seedFor<T extends ShortRoadmap | YearlyRoadmap>(roadmaps: Roadmap[], ki
   const { base, copied } = pickBase(roadmaps, kind, year, month);
   if (!base) return { draft: empty(), copied: false };
   const id = snapshotId(kind, year, month);
-  return { copied, draft: { ...(base as T), id, kind, month, year: 'year' in base ? year : undefined, startYear: 'startYear' in base ? year : undefined } as T };
+  // 중기·장기는 새 시작 연도에 맞춰 나이·자산·연도별 값을 옮긴다 (단기는 월별 값이라 그대로)
+  const shifted = kind === 'short' ? (base as T) : (shiftYearly(base as YearlyRoadmap, year) as unknown as T);
+  return { copied, draft: { ...shifted, id, kind, month, year: 'year' in base ? year : undefined, startYear: 'startYear' in base ? year : undefined } as T };
 }
 
 export function ExportBar({ onExport, busy }: { onExport(): void; busy: boolean }) {
