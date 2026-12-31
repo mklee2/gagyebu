@@ -50,9 +50,36 @@ export function yearlySeries(r: YearlyRoadmap) {
   });
 }
 
-export function emptyShort(year: number): ShortRoadmap {
+/** 월별 기록의 id. 예: short-2026-03 */
+export function snapshotId(kind: 'short' | 'mid' | 'long', year: number, month: number): string {
+  return `${kind}-${year}-${String(month).padStart(2, '0')}`;
+}
+
+/**
+ * 저장된 로드맵 중에서 편집을 시작할 값을 고른다.
+ * 1) 같은 연도·월의 기록이 있으면 그것
+ * 2) 없으면 그 이전에 가장 가까운 달의 기록 (내용을 이어받고 피드백은 비운다)
+ * 3) 그래도 없으면 예전 저장분(월 없음)
+ */
+export function pickBase<T extends { id: string; kind?: string; year?: number; startYear?: number; month?: number; feedback: string }>(
+  all: T[], kind: 'short' | 'mid' | 'long', year: number, month: number,
+): { base: T | undefined; copied: boolean } {
+  const mine = all.filter((r) => r.kind === kind || r.id === kind);
+  const yearOf = (r: T) => r.year ?? r.startYear ?? 0;
+  const exact = mine.find((r) => yearOf(r) === year && r.month === month);
+  if (exact) return { base: exact, copied: false };
+  const prior = mine
+    .filter((r) => r.month !== undefined && (yearOf(r) < year || (yearOf(r) === year && (r.month ?? 0) < month)))
+    .sort((a, b) => yearOf(b) * 100 + (b.month ?? 0) - (yearOf(a) * 100 + (a.month ?? 0)))[0];
+  if (prior) return { base: prior, copied: true };
+  return { base: mine.find((r) => r.month === undefined), copied: true };
+}
+
+export function emptyShort(year: number, month: number): ShortRoadmap {
   return {
-    id: 'short',
+    id: snapshotId('short', year, month),
+    kind: 'short',
+    month,
     year,
     incomes: [{ label: '월급', values: Array(12).fill(null) }],
     expenses: Array(12).fill(null),
@@ -62,9 +89,11 @@ export function emptyShort(year: number): ShortRoadmap {
   };
 }
 
-export function emptyYearly(id: 'mid' | 'long', years: number, startYear: number): YearlyRoadmap {
+export function emptyYearly(kind: 'mid' | 'long', years: number, startYear: number, month: number): YearlyRoadmap {
   return {
-    id,
+    id: snapshotId(kind, startYear, month),
+    kind,
+    month,
     startYear,
     startAge: 0,
     startChildAge: 0,

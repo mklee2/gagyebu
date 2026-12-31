@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shortTotals, yearlySeries } from '../src/lib/roadmap';
+import { pickBase, shortTotals, snapshotId, yearlySeries } from '../src/lib/roadmap';
 import type { ShortRoadmap, YearlyRoadmap } from '../src/lib/types';
 
 describe('단기 로드맵', () => {
@@ -53,3 +53,28 @@ describe('나이 자동 계산', () => {
     expect(s.map((x) => x.childAge)).toEqual([5, 6, 7, 8]);
   });
 });
+
+describe('월별 기록', () => {
+  const mk = (year: number, month: number, text: string) => ({
+    id: snapshotId('short', year, month), kind: 'short' as const, year, month, events: [text], feedback: `${month}월 피드백`,
+    incomes: [], expenses: [], actual: [],
+  });
+  it('같은 달 기록이 있으면 그대로 쓴다', () => {
+    const all = [mk(2026, 3, 'a'), mk(2026, 4, 'b')];
+    const r = pickBase(all, 'short', 2026, 4);
+    expect(r.copied).toBe(false);
+    expect(r.base?.events).toEqual(['b']);
+  });
+  it('기록이 없으면 이전 달 기록을 이어받는다', () => {
+    const all = [mk(2026, 3, 'a'), mk(2026, 1, 'x')];
+    const r = pickBase(all, 'short', 2026, 5);
+    expect(r.copied).toBe(true);
+    expect(r.base?.events).toEqual(['a']);
+  });
+  it('예전 저장분(월 없음)은 기록이 전혀 없을 때만 쓴다', () => {
+    const legacy = { id: 'short', year: 2026, events: ['old'], feedback: '', incomes: [], expenses: [], actual: [] };
+    expect(pickBase([legacy], 'short', 2026, 7).base?.events).toEqual(['old']);
+    expect(pickBase([legacy, mk(2026, 2, 'new')], 'short', 2026, 7).base?.events).toEqual(['new']);
+  });
+});
+

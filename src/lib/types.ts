@@ -103,8 +103,12 @@ export interface UserData {
 
 /** 로드맵 단기(1년): 월별 수입 항목, 지출 합계, 실제 저축 */
 export interface ShortRoadmap {
-  id: 'short';
+  /** 월별 기록은 'short-연도-월', 예전 저장분은 'short' */
+  id: string;
+  kind?: 'short';
   year: number;
+  /** 작성한 달 (1~12). 예전 저장분에는 없다 */
+  month?: number;
   incomes: { label: string; values: (number | null)[] }[]; // 12개월
   expenses: (number | null)[];
   actual: (number | null)[];
@@ -114,8 +118,11 @@ export interface ShortRoadmap {
 
 /** 로드맵 중기(10년)·장기(30년): 연도별 연저축과 수익률로 자산을 쌓는다 */
 export interface YearlyRoadmap {
-  id: 'mid' | 'long';
+  /** 월별 기록은 'mid-연도-월' / 'long-연도-월', 예전 저장분은 'mid' / 'long' */
+  id: string;
+  kind?: 'mid' | 'long';
   startYear: number;
+  month?: number;
   /** 예전 저장분의 첫 해 나이 (지금은 연도별 입력을 우선 쓴다) */
   startAge?: number;
   startChildAge?: number;

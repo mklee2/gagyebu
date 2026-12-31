@@ -5,7 +5,7 @@ import { PageHeader } from '@/components/Layout';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useStore } from '@/store/store';
-import { emptyShort, emptyYearly, shortTotals, yearlySeries } from '@/lib/roadmap';
+import { emptyShort, emptyYearly, pickBase, shortTotals, snapshotId, yearlySeries } from '@/lib/roadmap';
 import { formatWon } from '@/lib/money';
 import { nextPaint, renderToPngBlob, saveOrShare } from '@/lib/exportImage';
 import { ShortRoadmapCard, YearlyRoadmapCard } from '@/components/share/RoadmapShareCard';
@@ -30,9 +30,12 @@ const show = (n: number | null | undefined) => (n == null ? '' : String(n));
 
 export default function RoadmapPage() {
   const [tab, setTab] = useState<'short' | 'mid' | 'long'>('short');
+  const now = new Date();
+  const [year, setYear] = useState(now.getFullYear());
+  const [month, setMonth] = useState(now.getMonth() + 1);
   return (
     <>
-      <PageHeader title="로드맵" subtitle="단기는 월별 계획, 중기·장기는 자산이 어떻게 쌓이는지 봅니다" />
+      <PageHeader title="로드맵" subtitle="매달 한 번 기록합니다. 연도와 월을 고르면 그 달의 기록이 열립니다" />
       <div className="mb-4 flex gap-2">
         {TABS.map((t) => (
           <button key={t.id} onClick={() => setTab(t.id)}
@@ -41,15 +44,41 @@ export default function RoadmapPage() {
           </button>
         ))}
       </div>
-      {tab === 'short' ? <ShortPanel /> : <YearlyPanel key={tab} id={tab} />}
+      <div className="mb-4 flex flex-wrap items-end gap-3">
+        <YearSelect label="연도" value={year} onChange={setYear} />
+        <MonthSelect label="작성 월" value={month} onChange={setMonth} />
+      </div>
+      {tab === 'short'
+        ? <ShortPanel key={`short-${year}-${month}`} year={year} month={month} />
+        : <YearlyPanel key={`${tab}-${year}-${month}`} kind={tab} year={year} month={month} />}
     </>
   );
 }
 
-function useRoadmap<T extends Roadmap>(id: T['id']) {
+function MonthSelect({ label, value, onChange }: { label: string; value: number; onChange(m: number): void }) {
+  return (
+    <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
+      {label}
+      <select aria-label={label} value={value} onChange={(e) => onChange(Number(e.target.value))}
+        className="rounded-lg border border-input bg-background px-2 py-1 text-sm text-foreground outline-none focus:border-primary">
+        {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => <option key={m} value={m}>{m}월</option>)}
+      </select>
+    </label>
+  );
+}
+
+function useRoadmaps() {
   const roadmaps = useStore((s) => s.data.roadmaps);
   const upsert = useStore((s) => s.upsert);
-  return { saved: roadmaps.find((r) => r.id === id) as T | undefined, save: (r: T) => upsert('roadmap', [r]) };
+  return { roadmaps, save: (r: Roadmap) => upsert('roadmap', [r]) };
+}
+
+/** 이 달의 시작 값. 기록이 없으면 이전 달 기록을 이어받는다 */
+function seedFor<T extends ShortRoadmap | YearlyRoadmap>(roadmaps: Roadmap[], kind: 'short' | 'mid' | 'long', year: number, month: number, empty: () => T): { draft: T; copied: boolean } {
+  const { base, copied } = pickBase(roadmaps, kind, year, month);
+  if (!base) return { draft: empty(), copied: false };
+  const id = snapshotId(kind, year, month);
+  return { copied, draft: { ...(base as T), id, kind, month, year: 'year' in base ? year : undefined, startYear: 'startYear' in base ? year : undefined, feedback: copied ? '' : base.feedback } as T };
 }
 
 /** 숨은 카드를 PNG로 저장한다 (월말정산·주간정산과 같은 방식) */
@@ -86,11 +115,12 @@ export function ExportBar({ onExport, busy }: { onExport(): void; busy: boolean 
 
 /* ---------- 단기 ---------- */
 
-function ShortPanel() {
-  const { saved, save } = useRoadmap<ShortRoadmap>('short');
-  const [draft, setDraft] = useState<ShortRoadmap>(() => saved ?? emptyShort(new Date().getFullYear()));
+function ShortPanel({ year, month }: { year: number; month: number }) {
+  const { roadmaps, save } = useRoadmaps();
+  const [seed] = useState(() => seedFor<ShortRoadmap>(roadmaps, 'short', year, month, () => emptyShort(year, month)));
+  const [draft, setDraft] = useState<ShortRoadmap>(seed.draft);
   const t = useMemo(() => shortTotals(draft), [draft]);
-  const exp = useCardExport(`단기로드맵-${draft.year}.png`);
+  const exp = useCardExport(`단기로드맵-${year}-${month}월.png`);
 
   const setRow = (key: 'expenses' | 'actual' | 'events', i: number, v: string) => {
     if (key === 'events') return setDraft((d) => ({ ...d, events: d.events.map((x, j) => (j === i ? v : x)) }));
@@ -106,13 +136,17 @@ function ShortPanel() {
   const setLabel = (r: number, v: string) => setDraft((d) => ({ ...d, incomes: d.incomes.map((row, j) => (j === r ? { ...row, label: v } : row)) }));
   const addIncome = () => setDraft((d) => ({ ...d, incomes: [...d.incomes, { label: '', values: Array(12).fill(null) }] }));
   const removeIncome = (r: number) => setDraft((d) => ({ ...d, incomes: d.incomes.filter((_, j) => j !== r) }));
-  const onSave = () => { save(draft); toast.success('단기 로드맵을 저장했어요'); };
+  const onSave = () => { save(draft); toast.success(`${year}년 ${month}월 단기 로드맵을 저장했어요`); };
 
   return (
     <>
       <Card className="p-4">
+        {seed.copied && (
+          <p className="mb-3 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+            {year}년 {month}월 기록이 아직 없어서 이전 기록의 내용을 가져왔어요. 고쳐서 저장하면 이 달 기록이 됩니다. 피드백은 새로 쓰세요.
+          </p>
+        )}
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <YearSelect label="연도" value={draft.year} onChange={(y) => setDraft((d) => ({ ...d, year: y }))} />
           <div className="flex gap-2">
             <Button size="sm" onClick={onSave}><Save /> 저장</Button>
             <ExportBar onExport={exp.start} busy={exp.exporting} />
@@ -198,13 +232,14 @@ function ShortPanel() {
 
 /* ---------- 중기·장기 (엑셀과 같이 연도가 열로 나열) ---------- */
 
-function YearlyPanel({ id }: { id: 'mid' | 'long' }) {
-  const years = id === 'mid' ? 10 : 30;
-  const title = id === 'mid' ? '중기 로드맵 (10년)' : '장기 로드맵 (30년)';
-  const { saved, save } = useRoadmap<YearlyRoadmap>(id);
-  const [draft, setDraft] = useState<YearlyRoadmap>(() => saved ?? emptyYearly(id, years, new Date().getFullYear()));
+function YearlyPanel({ kind, year, month }: { kind: 'mid' | 'long'; year: number; month: number }) {
+  const years = kind === 'mid' ? 10 : 30;
+  const title = kind === 'mid' ? '중기 로드맵 (10년)' : '장기 로드맵 (30년)';
+  const { roadmaps, save } = useRoadmaps();
+  const [seed] = useState(() => seedFor<YearlyRoadmap>(roadmaps, kind, year, month, () => emptyYearly(kind, years, year, month)));
+  const [draft, setDraft] = useState<YearlyRoadmap>(seed.draft);
   const series = useMemo(() => yearlySeries(draft), [draft]);
-  const exp = useCardExport(`${id === 'mid' ? '중기' : '장기'}로드맵-${draft.startYear}.png`);
+  const exp = useCardExport(`${kind === 'mid' ? '중기' : '장기'}로드맵-${year}-${month}월.png`);
 
   const setTop = (k: 'startAsset', v: string) => {
     const p = parseNum(v);
@@ -219,14 +254,18 @@ function YearlyPanel({ id }: { id: 'mid' | 'long' }) {
     const val = k === 'rate' ? (p ?? 0) / 100 : k === 'age' || k === 'childAge' ? p : (p ?? 0);
     setDraft((d) => ({ ...d, years: d.years.map((y, j) => (j === i ? { ...y, [k]: val } : y)) }));
   };
-  const onSave = () => { save(draft); toast.success(`${id === 'mid' ? '중기' : '장기'} 로드맵을 저장했어요`); };
+  const onSave = () => { save(draft); toast.success(`${year}년 ${month}월 ${kind === 'mid' ? '중기' : '장기'} 로드맵을 저장했어요`); };
 
   const rowHead = 'sticky left-0 bg-card px-2 py-1 text-left text-xs font-semibold text-muted-foreground whitespace-nowrap';
   return (
     <>
       <Card className="p-4">
+        {seed.copied && (
+          <p className="mb-3 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+            {year}년 {month}월 기록이 아직 없어서 이전 기록의 내용을 가져왔어요. 고쳐서 저장하면 이 달 기록이 됩니다. 피드백은 새로 쓰세요.
+          </p>
+        )}
         <div className="mb-3 flex flex-wrap items-end gap-3">
-          <YearSelect label="시작 연도" value={draft.startYear} onChange={(y) => setDraft((d) => ({ ...d, startYear: y }))} />
           <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
             현재 자산(원)
             <input aria-label="현재 자산(원)" inputMode="numeric" value={show(draft.startAsset)} onChange={(e) => setTop('startAsset', e.target.value)}

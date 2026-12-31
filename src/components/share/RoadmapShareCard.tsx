@@ -27,7 +27,7 @@ export function ShortRoadmapCard({ r }: { r: ShortRoadmap }) {
   return (
     <div style={{ width: SHARE_WIDTH, background: T.bg, color: T.text, fontFamily: T.font, padding: 28, boxSizing: 'border-box' }}>
       <div style={{ borderBottom: `3px solid ${T.primary}`, paddingBottom: 12, marginBottom: 18 }}>
-        <div style={{ fontSize: 26, fontWeight: 800 }}>{r.year}년 단기 로드맵</div>
+        <div style={{ fontSize: 26, fontWeight: 800 }}>{r.year}년 {r.month ? `${r.month}월 ` : ''}단기 로드맵</div>
         <div style={{ fontSize: 14, color: T.sub, marginTop: 4 }}>월별 수입 · 지출 · 저축 계획</div>
       </div>
       <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
