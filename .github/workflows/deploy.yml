@@ -32,8 +32,14 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
-          # 저장소 Settings → Variables에 VITE_SYNC_URL(배포한 Worker 주소)을 넣으면 기기 간 동기화가 켜진다
-          VITE_SYNC_URL: ${{ inputs.sync_url || vars.VITE_SYNC_URL }}
+          # 동기화 서버 주소. 입력란 → 저장소 변수 → 아래 기본값 순서로 쓴다 (주소는 배포된 사이트에 이미 들어 있는 공개 주소)
+          VITE_SYNC_URL: ${{ inputs.sync_url || vars.VITE_SYNC_URL || 'https://gagyebu-sync.sky5875-18f.workers.dev' }}
+      - name: 동기화 주소가 빌드에 들어갔는지 확인
+        run: |
+          if ! grep -q "gagyebu-sync" dist/assets/*.js; then
+            echo "동기화 서버 주소가 빌드에 없어요. 배포를 중단합니다."
+            exit 1
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
