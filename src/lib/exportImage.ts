@@ -9,7 +9,7 @@ export const nextPaint = () =>
 /** 카드 DOM을 720px 폭 PNG Blob으로 변환 */
 export async function renderToPngBlob(node: HTMLElement): Promise<Blob> {
   await document.fonts.ready;
-  const blob = await toBlob(node, { pixelRatio: 1, backgroundColor: '#ffffff', cacheBust: true });
+  const blob = await toBlob(node, { pixelRatio: 2, backgroundColor: '#ffffff', cacheBust: true });
   if (!blob) throw new Error('이미지를 만들지 못했어요');
   return blob;
 }
