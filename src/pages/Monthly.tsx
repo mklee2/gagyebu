@@ -141,7 +141,7 @@ export default function MonthlyPage() {
         <Summary label="수입" value={inc.a} sub={`예산 ${formatWon(inc.b)}`} tone="income" />
         <Summary label="지출" value={expA} sub={`예산 ${formatWon(expB)}`} tone="expense" />
         <Summary label="잔액 (수입-지출)" value={inc.a - expA} sub={`예산 기준 ${formatWon(inc.b - expB)}`} />
-        <Summary label="지출 예산 오차" value={expB - expA} sub={expB - expA >= 0 ? '예산 안에서 썼어요' : '예산을 넘었어요'} tone={expB - expA >= 0 ? 'income' : 'expense'} />
+        <Summary label="지출 예산 오차" value={expA === 0 ? 0 : expB - expA} sub={expA === 0 ? '지출 기록 없음' : expB - expA >= 0 ? '예산 안에서 썼어요' : '예산을 넘었어요'} tone={expA === 0 || expB - expA >= 0 ? 'income' : 'expense'} />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
