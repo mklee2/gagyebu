@@ -1,6 +1,8 @@
 import type { ShortRoadmap, YearlyRoadmap } from './types';
 
 const n = (x: number | null | undefined) => x ?? 0;
+/** 수익률을 한 번도 입력하지 않았을 때 쓰는 값 */
+export const DEFAULT_RATE = 0.05;
 
 /**
  * 단기 로드맵 계산 (엑셀 「2026 단기 로드맵」과 같은 식)
@@ -29,11 +31,14 @@ export function yearlySeries(r: YearlyRoadmap) {
   // 나이: 입력값이 있으면 그 값을 기준으로 삼고, 비어 있으면 앞 연도 +1
   let age = r.startAge ?? 0;
   let childAge = r.startChildAge ?? 0;
+  // 수익률: 비우면 앞 연도 값을 이어받고, 첫 해가 비면 기본 5%
+  let rate = DEFAULT_RATE;
   return r.years.map((y, i) => {
     age = y.age ?? (i === 0 ? age : age + 1);
     childAge = y.childAge ?? (i === 0 ? childAge : childAge + 1);
+    rate = y.rate ?? rate;
     const total = asset + y.saving;
-    const end = total * (1 + y.rate);
+    const end = total * (1 + rate);
     const row = {
       year: r.startYear + i,
       age,
@@ -41,7 +46,7 @@ export function yearlySeries(r: YearlyRoadmap) {
       asset,
       saving: y.saving,
       total,
-      rate: y.rate,
+      rate,
       end,
       event: y.event,
     };
@@ -98,7 +103,7 @@ export function emptyYearly(kind: 'mid' | 'long', years: number, startYear: numb
     startAge: 0,
     startChildAge: 0,
     startAsset: 0,
-    years: Array.from({ length: years }, () => ({ saving: 0, rate: 0.05, event: '', age: null, childAge: null })),
+    years: Array.from({ length: years }, () => ({ saving: 0, rate: null, event: '', age: null, childAge: null })),
     feedback: '',
   };
 }

@@ -128,7 +128,8 @@ export interface YearlyRoadmap {
   startChildAge?: number;
   startAsset: number;
   /** age·childAge를 비우면 앞 연도 값에 +1 한 값으로 자동 계산된다 */
-  years: { saving: number; rate: number; event: string; age?: number | null; childAge?: number | null }[];
+  /** 비운 수익률(null)은 앞 연도 값을 이어받고, 첫 해가 비면 5%를 쓴다 */
+  years: { saving: number; rate: number | null; event: string; age?: number | null; childAge?: number | null }[];
   feedback: string;
 }
 

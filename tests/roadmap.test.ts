@@ -85,3 +85,23 @@ describe('월별 통합 피드백', () => {
   });
 });
 
+describe('수익률 이어받기', () => {
+  it('비운 수익률은 앞 연도 값을 쓰고, 첫 해가 비면 5%를 쓴다', () => {
+    const r: YearlyRoadmap = {
+      id: 'mid', startYear: 2026, startAsset: 1000, feedback: '',
+      years: [
+        { saving: 0, rate: null, event: '' },
+        { saving: 0, rate: 0.07, event: '' },
+        { saving: 0, rate: null, event: '' },
+        { saving: 0, rate: 0.03, event: '' },
+        { saving: 0, rate: null, event: '' },
+      ],
+    };
+    const s = yearlySeries(r);
+    expect(s.map((x) => x.rate)).toEqual([0.05, 0.07, 0.07, 0.03, 0.03]);
+    // 첫 해: 1000 * 1.05 = 1050, 둘째 해: 1050 * 1.07 = 1123.5
+    expect(s[0].end).toBeCloseTo(1050);
+    expect(s[1].end).toBeCloseTo(1123.5);
+  });
+});
+
