@@ -16,7 +16,7 @@ export function MoneyPlanShareCard({ p }: { p: MoneyPlan }) {
     <div style={{ width: SHARE_WIDTH, background: T.bg, color: T.text, fontFamily: T.font, padding: 28, boxSizing: 'border-box' }}>
       <div style={{ borderBottom: `3px solid ${T.primary}`, paddingBottom: 12, marginBottom: 18 }}>
         <div style={{ fontSize: 26, fontWeight: 800 }}>{p.year}년 머니플랜</div>
-        <div style={{ fontSize: 14, color: T.sub, marginTop: 4 }}>특별비 총 합계 {formatWon(grandTotal(p))}</div>
+        <div data-mask="머니플랜 · 특별비 총 합계" style={{ fontSize: 14, color: T.sub, marginTop: 4 }}>특별비 총 합계 {formatWon(grandTotal(p))}</div>
       </div>
       {blocks.map(([a, b]) => (
         <table key={a} style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 12 }}>
@@ -26,7 +26,7 @@ export function MoneyPlanShareCard({ p }: { p: MoneyPlan }) {
               {[a, b].map((m) => <td key={m} colSpan={2} style={{ ...head, textAlign: 'center' }}>{m + 1}월</td>)}
             </tr>
             {MONEY_ROWS.map((r) => (
-              <tr key={r.key}>
+              <tr data-mask={`머니플랜 · ${r.label}`} key={r.key}>
                 <td style={{ ...cell, fontWeight: 700, color: T.sub }}>{r.label}</td>
                 {[a, b].map((m) => (
                   <React.Fragment key={m}>
@@ -36,7 +36,7 @@ export function MoneyPlanShareCard({ p }: { p: MoneyPlan }) {
                 ))}
               </tr>
             ))}
-            <tr>
+            <tr data-mask="머니플랜 · 월별 총">
               <td style={{ ...cell, fontWeight: 800 }}>총</td>
               {[a, b].map((m) => <td key={m} colSpan={2} style={{ ...cell, textAlign: 'right', fontWeight: 800 }}>{fmt(monthTotal(p, m))}</td>)}
             </tr>
@@ -46,7 +46,7 @@ export function MoneyPlanShareCard({ p }: { p: MoneyPlan }) {
       <div style={{ background: T.panel, borderRadius: 12, padding: '10px 14px', fontSize: 13 }}>
         <div style={{ fontWeight: 800, marginBottom: 6 }}>행별 합계</div>
         {MONEY_ROWS.map((r) => (
-          <div key={r.key} style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}>
+          <div key={r.key} data-mask={`머니플랜 · ${r.label}`} style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}>
             <span>{r.label}</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatWon(rowTotal(p, r.key))}</span>
           </div>
         ))}

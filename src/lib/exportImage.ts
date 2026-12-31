@@ -9,33 +9,41 @@ export const nextPaint = () =>
 /** 금액 모양의 숫자만 찾는다: 1,000 이상 콤마 숫자, 5자리 이상 숫자. 연도(…년), 퍼센트(…%), 소수는 제외 */
 const AMOUNT = /(?<![\d.])(\d{1,3}(?:,\d{3})+|\d{5,})(?![\d.]|년|%)/g;
 
-/** 저장할 때 한 번 물어본다. 확인 = 금액 가리기, 취소 = 그대로 저장 (둘 다 저장은 된다) */
-export function askMaskAmounts(): boolean {
-  return window.confirm('금액을 가리고 저장할까요?\n확인: 금액을 ●●●●로 가려서 저장\n취소: 금액 그대로 저장');
+/** 카드 안의 가릴 수 있는 항목 이름(data-mask)을 순서대로 모은다 */
+export function collectMaskGroups(node: HTMLElement): string[] {
+  const names: string[] = [];
+  node.querySelectorAll<HTMLElement>('[data-mask]').forEach((el) => {
+    const name = el.dataset.mask ?? '';
+    if (name && !names.includes(name)) names.push(name);
+  });
+  return names;
 }
 
-/** 카드 안의 금액 글자를 가린다. 되돌리는 함수를 돌려준다 (화면 기록은 건드리지 않음) */
-export function maskAmountsIn(node: HTMLElement): () => void {
+/** 고른 항목(data-mask)에 든 금액 글자만 가린다. 되돌리는 함수를 돌려준다 (화면 기록은 건드리지 않음) */
+export function maskAmountsIn(node: HTMLElement, groups: Set<string>): () => void {
   const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
   const changed: [Text, string][] = [];
   let n = walker.nextNode();
   while (n) {
     const t = n as Text;
-    const before = t.textContent ?? '';
-    const after = before.replace(AMOUNT, '●●●●');
-    if (after !== before) {
-      changed.push([t, before]);
-      t.textContent = after;
+    const owner = t.parentElement?.closest<HTMLElement>('[data-mask]');
+    if (owner && groups.has(owner.dataset.mask ?? '')) {
+      const before = t.textContent ?? '';
+      const after = before.replace(AMOUNT, '●●●●');
+      if (after !== before) {
+        changed.push([t, before]);
+        t.textContent = after;
+      }
     }
     n = walker.nextNode();
   }
   return () => changed.forEach(([t, s]) => (t.textContent = s));
 }
 
-/** 카드 DOM을 720px 폭 PNG Blob으로 변환 (mask가 true면 금액을 가린다) */
-export async function renderToPngBlob(node: HTMLElement, opts: { mask?: boolean } = {}): Promise<Blob> {
+/** 카드 DOM을 720px 폭 PNG Blob으로 변환. mask가 있으면 그 항목들의 금액만 가린다 */
+export async function renderToPngBlob(node: HTMLElement, opts: { mask?: Set<string> } = {}): Promise<Blob> {
   await document.fonts.ready;
-  const restore = opts.mask ? maskAmountsIn(node) : () => {};
+  const restore = opts.mask ? maskAmountsIn(node, opts.mask) : () => {};
   try {
     const blob = await toBlob(node, { pixelRatio: 2, backgroundColor: '#ffffff', cacheBust: true });
     if (!blob) throw new Error('이미지를 만들지 못했어요');

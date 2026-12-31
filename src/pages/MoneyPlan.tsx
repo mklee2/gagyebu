@@ -9,7 +9,8 @@ import { emptyMoneyPlan, grandTotal, MONEY_ROWS, monthTotal, rowTotal } from '@/
 import { formatWon } from '@/lib/money';
 import type { MoneyPlan, MoneyRowKey } from '@/lib/types';
 import { MoneyPlanShareCard } from '@/components/share/MoneyPlanShareCard';
-import { ExportBar, FeedbackBox, useCardExport, YearSelect } from './Roadmap';
+import { ExportBar, FeedbackBox, YearSelect } from './Roadmap';
+import { useCardExport } from '@/components/share/useCardExport';
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => `${i + 1}월`);
 
@@ -96,6 +97,7 @@ function PlanEditor({ year, initial, onYear, onSave }: { year: number; initial: 
         </div>
         <FeedbackBox label={`${year}년 머니플랜 피드백`} value={draft.feedback} onChange={(v) => setDraft((d) => ({ ...d, feedback: v }))} />
       </Card>
+      {exp.dialog}
       {exp.exporting && (
         <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
           <div ref={exp.ref}><MoneyPlanShareCard p={draft} /></div>

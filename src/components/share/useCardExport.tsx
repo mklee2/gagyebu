@@ -1,0 +1,108 @@
+import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { collectMaskGroups, nextPaint, renderToPngBlob, saveOrShare } from '@/lib/exportImage';
+
+type Phase = 'idle' | 'render' | 'ask' | 'save';
+
+/** 숨은 카드를 PNG로 저장한다. 저장 전에 가릴 항목을 고르게 한다 */
+export function useCardExport(filename: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [groups, setGroups] = useState<string[]>([]);
+  const maskRef = useRef<Set<string> | null>(null);
+
+  useEffect(() => {
+    if (phase === 'render') {
+      (async () => {
+        await nextPaint();
+        const found = collectMaskGroups(ref.current!);
+        if (found.length === 0) {
+          maskRef.current = null;
+          setPhase('save');
+        } else {
+          setGroups(found);
+          setPhase('ask');
+        }
+      })();
+    }
+    if (phase === 'save') {
+      (async () => {
+        try {
+          await nextPaint();
+          const blob = await renderToPngBlob(ref.current!, { mask: maskRef.current ?? undefined });
+          const r = await saveOrShare(blob, filename);
+          if (r === 'downloaded') toast.success('이미지를 저장했어요');
+          if (r === 'shared') toast.success('공유 창을 열었어요');
+        } catch (e) {
+          console.error(e);
+          toast.error('이미지를 만들지 못했어요');
+        } finally {
+          maskRef.current = null;
+          setPhase('idle');
+        }
+      })();
+    }
+  }, [phase, filename]);
+
+  const dialog =
+    phase === 'ask' ? (
+      <MaskDialog
+        groups={groups}
+        onConfirm={(picked) => {
+          maskRef.current = picked;
+          setPhase('save');
+        }}
+        onCancel={() => setPhase('idle')}
+      />
+    ) : null;
+
+  return { ref, exporting: phase !== 'idle', start: () => setPhase('render'), dialog };
+}
+
+/** 가릴 항목을 체크하는 창 */
+export function MaskDialog({
+  groups,
+  onConfirm,
+  onCancel,
+}: {
+  groups: string[];
+  onConfirm(picked: Set<string> | null): void;
+  onCancel(): void;
+}) {
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(groups));
+  const toggle = (g: string) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (next.has(g)) next.delete(g);
+      else next.add(g);
+      return next;
+    });
+  return (
+    <div role="dialog" aria-modal="true" aria-label="가릴 항목 고르기" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="w-full max-w-sm rounded-2xl bg-card p-4 shadow-xl">
+        <p className="mb-1 font-bold">가릴 항목을 고르세요</p>
+        <p className="mb-3 text-xs text-muted-foreground">체크한 항목의 금액만 ●●●●로 가려서 저장해요. 앱 안의 기록은 그대로예요.</p>
+        <div className="mb-2 flex gap-3 text-xs">
+          <button type="button" className="underline" onClick={() => setPicked(new Set(groups))}>전체 선택</button>
+          <button type="button" className="underline" onClick={() => setPicked(new Set())}>전체 해제</button>
+        </div>
+        <ul className="max-h-72 space-y-1 overflow-y-auto">
+          {groups.map((g) => (
+            <li key={g}>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={picked.has(g)} onChange={() => toggle(g)} />
+                {g}
+              </label>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <Button size="sm" variant="ghost" onClick={onCancel}>취소</Button>
+          <Button size="sm" variant="outline" onClick={() => onConfirm(null)}>가리지 않고 저장</Button>
+          <Button size="sm" onClick={() => onConfirm(picked)}>선택 항목 가리고 저장</Button>
+        </div>
+      </div>
+    </div>
+  );
+}

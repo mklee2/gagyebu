@@ -32,7 +32,7 @@ export function ShortRoadmapCard({ r, feedback }: { r: ShortRoadmap; feedback?: 
       </div>
       <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
         {[['연간 목표 저축', formatWon(t.annualTarget), T.text], ['실 저축 합계', formatWon(t.annualActual), T.income], ['달성률', `${t.annualTarget ? Math.round((t.annualActual / t.annualTarget) * 1000) / 10 : 0}%`, T.primary]].map(([l, v, c]) => (
-          <div key={l as string} style={{ flex: 1, background: T.panel, borderRadius: 12, padding: '12px 14px' }}>
+          <div key={l as string} data-mask={`단기 · ${l}`} style={{ flex: 1, background: T.panel, borderRadius: 12, padding: '12px 14px' }}>
             <div style={{ fontSize: 12, color: T.sub, fontWeight: 700 }}>{l}</div>
             <div style={{ fontSize: 18, fontWeight: 800, color: c as string, marginTop: 4 }}>{v}</div>
           </div>
@@ -48,11 +48,11 @@ export function ShortRoadmapCard({ r, feedback }: { r: ShortRoadmap; feedback?: 
           {MONTHS.map((m, i) => (
             <tr key={m}>
               <td style={{ ...cell, textAlign: 'left', fontWeight: 700 }}>{m}월</td>
-              <td style={cell}>{fmt(income(i))}</td>
-              <td style={cell}>{fmt(n(r.expenses[i]))}</td>
-              <td style={{ ...cell, color: t.targetByMonth[i] < 0 ? T.expense : T.text }}>{fmt(t.targetByMonth[i])}</td>
-              <td style={cell}>{fmt(n(r.actual[i]))}</td>
-              <td style={{ ...cell, color: t.diffByMonth[i] < 0 ? T.expense : t.diffByMonth[i] > 0 ? T.positive : T.sub }}>{fmt(t.diffByMonth[i])}</td>
+              <td data-mask="단기 · 수입" style={cell}>{fmt(income(i))}</td>
+              <td data-mask="단기 · 지출" style={cell}>{fmt(n(r.expenses[i]))}</td>
+              <td data-mask="단기 · 목표 저축" style={{ ...cell, color: t.targetByMonth[i] < 0 ? T.expense : T.text }}>{fmt(t.targetByMonth[i])}</td>
+              <td data-mask="단기 · 실 저축" style={cell}>{fmt(n(r.actual[i]))}</td>
+              <td data-mask="단기 · 오차" style={{ ...cell, color: t.diffByMonth[i] < 0 ? T.expense : t.diffByMonth[i] > 0 ? T.positive : T.sub }}>{fmt(t.diffByMonth[i])}</td>
               <td style={{ ...cell, textAlign: 'left', color: T.sub, whiteSpace: 'pre-wrap' }}>{r.events[i] || ''}</td>
             </tr>
           ))}
@@ -73,7 +73,7 @@ export function YearlyRoadmapCard({ r, title, feedback }: { r: YearlyRoadmap; ti
     <div style={{ width: SHARE_WIDTH, background: T.bg, color: T.text, fontFamily: T.font, padding: 28, boxSizing: 'border-box' }}>
       <div style={{ borderBottom: `3px solid ${T.primary}`, paddingBottom: 12, marginBottom: 18 }}>
         <div style={{ fontSize: 26, fontWeight: 800 }}>{title}</div>
-        <div style={{ fontSize: 14, color: T.sub, marginTop: 4 }}>{r.startYear}년부터 · 현재 자산 {formatWon(r.startAsset)}</div>
+        <div data-mask={`${title} · 현재 자산`} style={{ fontSize: 14, color: T.sub, marginTop: 4 }}>{r.startYear}년부터 · 현재 자산 {formatWon(r.startAsset)}</div>
       </div>
       {chunks.map((group, gi) => (
         <table key={gi} style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: 11, marginBottom: 14 }}>
@@ -84,11 +84,11 @@ export function YearlyRoadmapCard({ r, title, feedback }: { r: YearlyRoadmap; ti
             </tr>
             <tr><td style={lab}>나이</td>{group.map((row) => <td key={row.year} style={cell}>{row.age}</td>)}</tr>
             <tr><td style={lab}>아이 나이</td>{group.map((row) => <td key={row.year} style={cell}>{row.childAge}</td>)}</tr>
-            <tr><td style={lab}>1.현 자산</td>{group.map((row) => <td key={row.year} style={cell}>{fmt(Math.round(row.asset))}</td>)}</tr>
-            <tr><td style={lab}>2.연저축액(수익금)</td>{group.map((row) => <td key={row.year} style={cell}>{fmt(row.saving)}</td>)}</tr>
-            <tr><td style={lab}>합계</td>{group.map((row) => <td key={row.year} style={cell}>{fmt(Math.round(row.total))}</td>)}</tr>
+            <tr data-mask={`${title} · 현 자산`}><td style={lab}>1.현 자산</td>{group.map((row) => <td key={row.year} style={cell}>{fmt(Math.round(row.asset))}</td>)}</tr>
+            <tr data-mask={`${title} · 연저축액(수익금)`}><td style={lab}>2.연저축액(수익금)</td>{group.map((row) => <td key={row.year} style={cell}>{fmt(row.saving)}</td>)}</tr>
+            <tr data-mask={`${title} · 합계`}><td style={lab}>합계</td>{group.map((row) => <td key={row.year} style={cell}>{fmt(Math.round(row.total))}</td>)}</tr>
             <tr><td style={lab}>3.수익률</td>{group.map((row) => <td key={row.year} style={cell}>{Math.round(row.rate * 1000) / 10}%</td>)}</tr>
-            <tr><td style={{ ...lab, color: T.text }}>연합계</td>{group.map((row) => <td key={row.year} style={{ ...cell, fontWeight: 800 }}>{fmt(Math.round(row.end))}</td>)}</tr>
+            <tr data-mask={`${title} · 연합계`}><td style={{ ...lab, color: T.text }}>연합계</td>{group.map((row) => <td key={row.year} style={{ ...cell, fontWeight: 800 }}>{fmt(Math.round(row.end))}</td>)}</tr>
             <tr><td style={lab}>이벤트</td>{group.map((row) => <td key={row.year} style={{ ...cell, textAlign: 'left', color: T.sub, whiteSpace: 'pre-wrap', minWidth: 60 }}>{row.event || ''}</td>)}</tr>
           </tbody>
         </table>

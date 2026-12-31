@@ -38,7 +38,7 @@ export function WeekShareCard({ week, days, txByDate, byId, meals, events, plans
           ['실제 지출', formatWon(spent), T.expense],
           [remain >= 0 ? '남은 예산' : '예산 초과', formatWon(Math.abs(remain)), remain >= 0 ? T.income : T.expense],
         ].map(([label, value, color]) => (
-          <div key={label} style={{ flex: 1, background: T.panel, borderRadius: 12, padding: '12px 14px' }}>
+          <div key={label} data-mask={`주간 · ${label}`} style={{ flex: 1, background: T.panel, borderRadius: 12, padding: '12px 14px' }}>
             <div style={{ fontSize: 12, color: T.sub }}>{label}</div>
             <div style={{ fontSize: 17, fontWeight: 800, color: color as string, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{value}</div>
           </div>
@@ -59,7 +59,7 @@ export function WeekShareCard({ week, days, txByDate, byId, meals, events, plans
               <div style={{ fontSize: 16, fontWeight: 800 }}>
                 {dt.getMonth() + 1}/{dt.getDate()} <span style={{ color: dowColor }}>({DOW[dt.getDay()]})</span>
               </div>
-              <div style={{ fontSize: 14, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{total ? formatWon(total) : '무지출'}</div>
+              <div data-mask={`${dt.getMonth() + 1}/${dt.getDate()} 지출`} style={{ fontSize: 14, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{total ? formatWon(total) : '무지출'}</div>
             </div>
             <div style={{ padding: '10px 14px', fontSize: 14, lineHeight: 1.6 }}>
               <div style={{ display: 'flex', gap: 8 }}><span style={{ width: 34, color: T.sub, flexShrink: 0 }}>점심</span><span style={{ whiteSpace: 'pre-line' }}>{lunch || '—'}</span></div>
@@ -75,7 +75,7 @@ export function WeekShareCard({ week, days, txByDate, byId, meals, events, plans
                           <span style={{ color: c?.color ?? T.sub }}>●</span> {t.memo || c?.name || '지출'}
                           {t.memo && c ? <span style={{ color: T.sub, fontSize: 12 }}> · {c.name}</span> : null}
                         </span>
-                        <span style={{ fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{formatWon(t.amount)}</span>
+                        <span data-mask={`${dt.getMonth() + 1}/${dt.getDate()} 지출`} style={{ fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{formatWon(t.amount)}</span>
                       </div>
                     );
                   })}
@@ -95,7 +95,7 @@ export function WeekShareCard({ week, days, txByDate, byId, meals, events, plans
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: T.text, color: '#fff', borderRadius: 12, padding: '14px 18px', marginTop: 8 }}>
         <span style={{ fontSize: 15, fontWeight: 700 }}>이번 주 지출 합계</span>
-        <span style={{ fontSize: 20, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{formatWon(spent)}</span>
+        <span data-mask="주간 총 지출" style={{ fontSize: 20, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{formatWon(spent)}</span>
       </div>
     </div>
   );

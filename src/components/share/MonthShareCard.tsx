@@ -130,7 +130,7 @@ export function MonthShareCard({ month, sections, donut, advice, review }: { mon
           ['잔액 (수입-지출)', formatWon(balance), balance >= 0 ? T.income : T.expense, T.sub],
           [expDiff >= 0 ? '지출 예산 남음' : '지출 예산 초과', formatWon(Math.abs(expDiff)), expDiff >= 0 ? T.positive : T.expense, T.sub],
         ] as const).map(([label, value, color, labelColor]) => (
-          <div key={label} style={{ background: T.panel, borderRadius: 12, padding: '12px 14px' }}>
+          <div key={label} data-mask={`월말 요약 · ${label}`} style={{ background: T.panel, borderRadius: 12, padding: '12px 14px' }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: labelColor }}>{label}</div>
             <div style={{ fontSize: 18, fontWeight: 800, color, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{value}</div>
           </div>
@@ -155,7 +155,7 @@ export function MonthShareCard({ month, sections, donut, advice, review }: { mon
               {sec.rows.map(({ c, budget, actual }) => {
                 const rd = diffOf(sec, budget, actual);
                 return (
-                  <tr key={c.id} style={{ borderBottom: `1px solid ${T.line}` }}>
+                  <tr key={c.id} data-mask={`${sec.title} · ${c.name}`} style={{ borderBottom: `1px solid ${T.line}` }}>
                     <td style={{ padding: '7px 10px' }}>
                       <span style={{ color: c.color }}>●</span> {c.name}
                     </td>
@@ -165,7 +165,7 @@ export function MonthShareCard({ month, sections, donut, advice, review }: { mon
                   </tr>
                 );
               })}
-              <tr style={{ background: T.panel, fontWeight: 800 }}>
+              <tr data-mask={`${sec.title} 총계`} style={{ background: T.panel, fontWeight: 800 }}>
                 <td style={{ padding: '9px 10px' }}>{sec.title} 총계</td>
                 <td style={{ textAlign: 'right', padding: '9px 10px' }}>{sec.b.toLocaleString('ko-KR')}</td>
                 <td style={{ textAlign: 'right', padding: '9px 10px' }}>{sec.a.toLocaleString('ko-KR')}</td>
@@ -191,7 +191,7 @@ export function MonthShareCard({ month, sections, donut, advice, review }: { mon
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: T.text, color: '#fff', borderRadius: 12, padding: '14px 18px' }}>
         <span style={{ fontSize: 15, fontWeight: 700 }}>지출 총계 (예산 {formatWon(expB)})</span>
-        <span style={{ fontSize: 20, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{formatWon(expA)}</span>
+        <span data-mask="지출 총계" style={{ fontSize: 20, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{formatWon(expA)}</span>
       </div>
 
       {review && hasReview(review) && <ReviewBlock r={review} />}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Download, Plus, Save, Trash2 } from 'lucide-react';
 import { PageHeader } from '@/components/Layout';
@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useStore } from '@/store/store';
 import { emptyShort, emptyYearly, noteId, pickBase, shortTotals, snapshotId, yearlySeries } from '@/lib/roadmap';
 import { formatWon } from '@/lib/money';
-import { askMaskAmounts, nextPaint, renderToPngBlob, saveOrShare } from '@/lib/exportImage';
+import { useCardExport } from '@/components/share/useCardExport';
 import { RoadmapFullCard, ShortRoadmapCard, YearlyRoadmapCard } from '@/components/share/RoadmapShareCard';
 import type { Roadmap, RoadmapNote, ShortRoadmap, YearlyRoadmap } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -108,6 +108,7 @@ export default function RoadmapPage() {
               onChange={(f) => patch((s) => (tab === 'mid' ? { mid: f(s.mid) } : { long: f(s.long) }))} note={st.note} />}
       </Card>
 
+      {fullExp.dialog}
       {fullExp.exporting && (
         <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
           <div ref={fullExp.ref}><RoadmapFullCard year={st.year} month={st.month} short={st.short} mid={st.mid} long={st.long} feedback={st.note} /></div>
@@ -135,32 +136,6 @@ function seedFor<T extends ShortRoadmap | YearlyRoadmap>(roadmaps: Roadmap[], ki
   if (!base) return { draft: empty(), copied: false };
   const id = snapshotId(kind, year, month);
   return { copied, draft: { ...(base as T), id, kind, month, year: 'year' in base ? year : undefined, startYear: 'startYear' in base ? year : undefined } as T };
-}
-
-/** 숨은 카드를 PNG로 저장한다 (월말정산·주간정산과 같은 방식) */
-export function useCardExport(filename: string) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [exporting, setExporting] = useState(false);
-  const maskRef = useRef(false);
-  useEffect(() => {
-    if (!exporting) return;
-    (async () => {
-      try {
-        await nextPaint();
-        const blob = await renderToPngBlob(ref.current!, { mask: maskRef.current });
-        const r = await saveOrShare(blob, filename);
-        if (r === 'downloaded') toast.success('이미지를 저장했어요');
-        if (r === 'shared') toast.success('공유 창을 열었어요');
-      } catch (e) {
-        console.error(e);
-        toast.error('이미지를 만들지 못했어요');
-      } finally {
-        setExporting(false);
-      }
-    })();
-  }, [exporting, filename]);
-  // 저장 버튼을 누르면 금액을 가릴지 묻고, 그 답으로 이미지를 만든다
-  return { ref, exporting, start: () => { maskRef.current = askMaskAmounts(); setExporting(true); } };
 }
 
 export function ExportBar({ onExport, busy }: { onExport(): void; busy: boolean }) {
@@ -258,6 +233,7 @@ function ShortTable({ draft, onChange, note }: { draft: ShortRoadmap; onChange(f
           </tbody>
         </table>
       </div>
+      {exp.dialog}
       {exp.exporting && (
         <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
           <div ref={exp.ref}><ShortRoadmapCard r={draft} feedback={note} /></div>
@@ -345,6 +321,7 @@ function YearlyTable({ kind, draft, onChange, note }: { kind: 'mid' | 'long'; dr
           </tbody>
         </table>
       </div>
+      {exp.dialog}
       {exp.exporting && (
         <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
           <div ref={exp.ref}><YearlyRoadmapCard r={draft} title={title} feedback={note} /></div>

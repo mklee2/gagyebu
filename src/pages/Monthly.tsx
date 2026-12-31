@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CalendarPlus, Copy, Download, PieChart as PieIcon, Sparkles, Trash2 } from 'lucide-react';
 import { CategoryDonut } from '@/components/CategoryDonut';
 import { MonthReviewEditor } from '@/components/MonthReviewEditor';
 import { buildAdvice, buildNextBudget } from '@/lib/advice';
 import { toast } from 'sonner';
 import { MonthShareCard } from '@/components/share/MonthShareCard';
-import { askMaskAmounts, nextPaint, renderToPngBlob, saveOrShare } from '@/lib/exportImage';
+import { useCardExport } from '@/components/share/useCardExport';
 import { PageHeader } from '@/components/Layout';
 import { MonthPicker } from '@/components/MonthPicker';
 import { Card } from '@/components/ui/card';
@@ -107,26 +107,7 @@ export default function MonthlyPage() {
     .map((r) => ({ id: r.c.id, name: r.c.name, color: r.c.color, value: r.actual }))
     .sort((a, b) => b.value - a.value);
 
-  const [exporting, setExporting] = useState(false);
-  const [mask, setMask] = useState(false);
-  const cardRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!exporting) return;
-    (async () => {
-      try {
-        await nextPaint();
-        const blob = await renderToPngBlob(cardRef.current!, { mask });
-        const r = await saveOrShare(blob, `월말정산-${month}.png`);
-        if (r === 'downloaded') toast.success('이미지를 저장했어요');
-        if (r === 'shared') toast.success('공유 창을 열었어요');
-      } catch (e) {
-        console.error(e);
-        toast.error('이미지를 만들지 못했어요');
-      } finally {
-        setExporting(false);
-      }
-    })();
-  }, [exporting, month, mask]);
+  const imgExp = useCardExport(`월말정산-${month}.png`);
 
   const detailTx = useMemo(() => detail ? txns.filter((t) => t.categoryId === detail.id && ymOf(t.date) === month).sort((a, b) => a.date.localeCompare(b.date)) : [], [detail, txns, month]);
 
@@ -135,7 +116,7 @@ export default function MonthlyPage() {
       <PageHeader title="월말 정산" subtitle="예산과 실제를 비교해요 · 예산 칸을 눌러 바로 수정"
         right={
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            <Button variant="outline" size="sm" aria-label="이미지 저장" onClick={() => { setMask(askMaskAmounts()); setExporting(true); }} disabled={exporting}>
+            <Button variant="outline" size="sm" aria-label="이미지 저장" onClick={imgExp.start} disabled={imgExp.exporting}>
               <Download /><span className="hidden sm:inline">이미지 저장</span>
             </Button>
             <Button variant="outline" size="sm" aria-label="그래프 보기" onClick={() => setChart(true)}>
@@ -181,9 +162,10 @@ export default function MonthlyPage() {
         {detailTx.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">기록이 없어요</p>
           : detailTx.map((t) => <TxnRow key={t.id} t={t} cat={detail!} showDate onClick={() => setEdit(t)} />)}
       </Sheet>
-      {exporting && (
+      {imgExp.dialog}
+      {imgExp.exporting && (
         <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
-          <div ref={cardRef} style={{ width: 720 }}>
+          <div ref={imgExp.ref} style={{ width: 720 }}>
             <MonthShareCard month={month} donut={donutRows} advice={advice} review={review} sections={[
               { key: 'income', title: '수입', income: true, note: noteOf('income'), budgetNote: noteOf('income', 'budget'), ...inc },
               { key: 'fixed', title: '고정 지출', note: noteOf('fixed'), budgetNote: noteOf('fixed', 'budget'), ...fix },
