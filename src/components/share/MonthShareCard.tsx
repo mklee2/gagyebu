@@ -134,7 +134,7 @@ export function MonthShareCard({ month, sections, donut, advice, review, mode = 
   return (
     <div style={{ width: SHARE_WIDTH, background: T.bg, color: T.text, fontFamily: T.font, padding: 28, boxSizing: 'border-box' }}>
       <div style={{ borderBottom: `3px solid ${T.primary}`, paddingBottom: 12, marginBottom: 18 }}>
-        <div style={{ fontSize: 26, fontWeight: 800 }}>{monthLabel(month)} 월말 정산</div>
+        <div style={{ fontSize: 26, fontWeight: 800 }}>{monthLabel(month)} {budget ? '예산' : '월말 정산'}</div>
         <div style={{ fontSize: 14, color: T.sub, marginTop: 4 }}>{budget ? '예산 계획' : '예산과 실제 지출 비교'}</div>
       </div>
 
