@@ -22,16 +22,17 @@ describe('단기 로드맵', () => {
 });
 
 describe('중기·장기 로드맵', () => {
-  it('현자산 + 연저축에 수익률을 곱해 다음 해 현자산으로 이어간다', () => {
+  it('현자산에 수익률만 곱해 다음 해 현자산으로 이어간다', () => {
     const r: YearlyRoadmap = {
       id: 'mid', startYear: 2026, startAge: 44, startChildAge: 11, startAsset: 1_000_000,
       years: [{ saving: 100_000, rate: 0.05, event: '' }, { saving: 50_000, rate: 0.05, event: '' }],
       feedback: '',
     };
     const s = yearlySeries(r);
-    expect(s[0].end).toBeCloseTo(1_155_000);
-    expect(s[1].asset).toBeCloseTo(1_155_000);
-    expect(s[1].end).toBeCloseTo(1_265_250);
+    // 연저축액은 계산에 넣지 않는다: 1,000,000 × 1.05 = 1,050,000
+    expect(s[0].end).toBeCloseTo(1_050_000);
+    expect(s[1].asset).toBeCloseTo(1_050_000);
+    expect(s[1].end).toBeCloseTo(1_102_500);
     expect(s[1].age).toBe(45);
     expect(s[1].childAge).toBe(12);
   });

@@ -37,7 +37,8 @@ export function yearlySeries(r: YearlyRoadmap) {
     age = y.age ?? (i === 0 ? age : age + 1);
     childAge = y.childAge ?? (i === 0 ? childAge : childAge + 1);
     rate = y.rate ?? rate;
-    const total = asset + y.saving;
+    // 연저축액은 금액으로만 보여 주고 계산에는 넣지 않는다. 연합계 = 현 자산 × (1 + 수익률)
+    const total = asset;
     const end = total * (1 + rate);
     const row = {
       year: r.startYear + i,
