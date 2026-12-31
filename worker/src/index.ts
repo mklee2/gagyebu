@@ -16,7 +16,7 @@ const SESSION_MS = 90 * DAY_MS;
 const MAX_CHANGES_PER_PUSH = 200;
 const MAX_DATA_CHARS = 64 * 1024;
 const PULL_LIMIT_MAX = 500;
-const KINDS = new Set(['category', 'txn', 'budget', 'plan', 'meal', 'event', 'note', 'review']);
+const KINDS = new Set(['category', 'txn', 'budget', 'plan', 'meal', 'event', 'note', 'review', 'weekHighlight', 'roadmap', 'moneyPlan']);
 
 type Json = Record<string, unknown>;
 
