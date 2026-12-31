@@ -66,7 +66,8 @@ export function ShortRoadmapCard({ r, feedback }: { r: ShortRoadmap; feedback?: 
 export function YearlyRoadmapCard({ r, title, feedback }: { r: YearlyRoadmap; title: string; feedback?: string }) {
   const s = yearlySeries(r);
   const chunks: (typeof s)[] = [];
-  for (let i = 0; i < s.length; i += 10) chunks.push(s.slice(i, i + 10));
+  // 이미지 폭(720px)에 맞게 5년씩 나눈다. 10년씩 넣으면 오른쪽이 잘린다
+  for (let i = 0; i < s.length; i += 5) chunks.push(s.slice(i, i + 5));
   const lab: React.CSSProperties = { ...cell, textAlign: 'left', fontWeight: 700, color: T.sub, whiteSpace: 'nowrap' };
   return (
     <div style={{ width: SHARE_WIDTH, background: T.bg, color: T.text, fontFamily: T.font, padding: 28, boxSizing: 'border-box' }}>
@@ -75,7 +76,7 @@ export function YearlyRoadmapCard({ r, title, feedback }: { r: YearlyRoadmap; ti
         <div style={{ fontSize: 14, color: T.sub, marginTop: 4 }}>{r.startYear}년부터 · 현재 자산 {formatWon(r.startAsset)}</div>
       </div>
       {chunks.map((group, gi) => (
-        <table key={gi} style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11, marginBottom: 14 }}>
+        <table key={gi} style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: 11, marginBottom: 14 }}>
           <tbody>
             <tr>
               <td style={{ ...head, whiteSpace: 'nowrap' }}>년</td>
