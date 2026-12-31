@@ -146,7 +146,7 @@ export default function StatsPage() {
       {imgExp.exporting && (
         <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
           <div ref={imgExp.ref} style={{ width: 720 }}>
-            <YearStatsShareCard year={year} months={yearRows} totalInc={totalInc} totalExp={totalExp} ranking={ranking} feedback={feedback} advice={adviceText} />
+            <YearStatsShareCard year={year} months={yearRows} totalInc={totalInc} totalExp={totalExp} ranking={ranking} feedback={feedback} advice={adviceText} table={table} />
           </div>
         </div>
       )}
