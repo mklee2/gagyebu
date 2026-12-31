@@ -1,0 +1,302 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { Download, Plus, Save, Trash2 } from 'lucide-react';
+import { PageHeader } from '@/components/Layout';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { useStore } from '@/store/store';
+import { emptyShort, emptyYearly, shortTotals, yearlySeries } from '@/lib/roadmap';
+import { formatWon } from '@/lib/money';
+import { nextPaint, renderToPngBlob, saveOrShare } from '@/lib/exportImage';
+import { ShortRoadmapCard, YearlyRoadmapCard } from '@/components/share/RoadmapShareCard';
+import type { Roadmap, ShortRoadmap, YearlyRoadmap } from '@/lib/types';
+import { cn } from '@/lib/utils';
+
+const MONTHS = Array.from({ length: 12 }, (_, i) => `${i + 1}월`);
+const TABS = [
+  { id: 'short', label: '단기 (1년)' },
+  { id: 'mid', label: '중기 (10년)' },
+  { id: 'long', label: '장기 (30년)' },
+] as const;
+
+/** 빈칸은 null, 숫자만 허용 (쉼표 가능). 잘못된 값은 'bad' */
+function parseNum(s: string): number | null | 'bad' {
+  const t = s.replace(/,/g, '').trim();
+  if (t === '') return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : 'bad';
+}
+const show = (n: number | null | undefined) => (n == null ? '' : String(n));
+
+export default function RoadmapPage() {
+  const [tab, setTab] = useState<'short' | 'mid' | 'long'>('short');
+  return (
+    <>
+      <PageHeader title="로드맵" subtitle="단기는 월별 계획, 중기·장기는 자산이 어떻게 쌓이는지 봅니다" />
+      <div className="mb-4 flex gap-2">
+        {TABS.map((t) => (
+          <button key={t.id} onClick={() => setTab(t.id)}
+            className={cn('rounded-full px-4 py-2 text-sm font-semibold transition', tab === t.id ? 'bg-primary text-primary-foreground shadow-md shadow-primary/30' : 'bg-card text-muted-foreground')}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === 'short' ? <ShortPanel /> : <YearlyPanel id={tab} />}
+    </>
+  );
+}
+
+function useRoadmap<T extends Roadmap>(id: T['id']) {
+  const roadmaps = useStore((s) => s.data.roadmaps);
+  const upsert = useStore((s) => s.upsert);
+  return { saved: roadmaps.find((r) => r.id === id) as T | undefined, save: (r: T) => upsert('roadmap', [r]) };
+}
+
+/** 숨은 카드를 PNG로 저장한다 (월말정산·주간정산과 같은 방식) */
+function useCardExport(filename: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [exporting, setExporting] = useState(false);
+  useEffect(() => {
+    if (!exporting) return;
+    (async () => {
+      try {
+        await nextPaint();
+        const blob = await renderToPngBlob(ref.current!);
+        const r = await saveOrShare(blob, filename);
+        if (r === 'downloaded') toast.success('이미지를 저장했어요');
+        if (r === 'shared') toast.success('공유 창을 열었어요');
+      } catch (e) {
+        console.error(e);
+        toast.error('이미지를 만들지 못했어요');
+      } finally {
+        setExporting(false);
+      }
+    })();
+  }, [exporting, filename]);
+  return { ref, exporting, start: () => setExporting(true) };
+}
+
+function ExportBar({ onExport, busy }: { onExport(): void; busy: boolean }) {
+  return (
+    <>
+      <Button size="sm" variant="outline" onClick={onExport} disabled={busy}><Download /> 이미지 저장</Button>
+    </>
+  );
+}
+
+/* ---------- 단기 ---------- */
+
+function ShortPanel() {
+  const { saved, save } = useRoadmap<ShortRoadmap>('short');
+  const [draft, setDraft] = useState<ShortRoadmap>(() => saved ?? emptyShort(new Date().getFullYear()));
+  const t = useMemo(() => shortTotals(draft), [draft]);
+  const exp = useCardExport(`단기로드맵-${draft.year}.png`);
+
+  const setRow = (key: 'expenses' | 'actual' | 'events', i: number, v: string) => {
+    if (key === 'events') return setDraft((d) => ({ ...d, events: d.events.map((x, j) => (j === i ? v : x)) }));
+    const p = parseNum(v);
+    if (p === 'bad') return;
+    setDraft((d) => ({ ...d, [key]: d[key].map((x, j) => (j === i ? p : x)) }));
+  };
+  const setIncome = (r: number, i: number, v: string) => {
+    const p = parseNum(v);
+    if (p === 'bad') return;
+    setDraft((d) => ({ ...d, incomes: d.incomes.map((row, j) => (j === r ? { ...row, values: row.values.map((x, k) => (k === i ? p : x)) } : row)) }));
+  };
+  const setLabel = (r: number, v: string) => setDraft((d) => ({ ...d, incomes: d.incomes.map((row, j) => (j === r ? { ...row, label: v } : row)) }));
+  const addIncome = () => setDraft((d) => ({ ...d, incomes: [...d.incomes, { label: '', values: Array(12).fill(null) }] }));
+  const removeIncome = (r: number) => setDraft((d) => ({ ...d, incomes: d.incomes.filter((_, j) => j !== r) }));
+  const onSave = () => { save(draft); toast.success('단기 로드맵을 저장했어요'); };
+
+  return (
+    <>
+      <Card className="p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            연도
+            <input aria-label="연도" value={draft.year} inputMode="numeric" onChange={(e) => setDraft((d) => ({ ...d, year: Number(e.target.value) || d.year }))}
+              className="w-24 rounded-lg border border-input bg-background px-2 py-1 text-right outline-none focus:border-primary" />
+          </label>
+          <div className="flex gap-2">
+            <Button size="sm" onClick={onSave}><Save /> 저장</Button>
+            <ExportBar onExport={exp.start} busy={exp.exporting} />
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[60rem] text-sm">
+            <thead>
+              <tr className="text-xs text-muted-foreground">
+                <th className="sticky left-0 bg-card px-2 py-1 text-left">항목</th>
+                {MONTHS.map((m) => <th key={m} className="px-1 py-1 text-right font-semibold">{m}</th>)}
+                <th className="px-2 py-1 text-right font-semibold">합계</th>
+              </tr>
+            </thead>
+            <tbody>
+              {draft.incomes.map((row, r) => (
+                <tr key={r} className="border-t border-border/50">
+                  <td className="sticky left-0 bg-card px-1 py-1">
+                    <div className="flex items-center gap-1">
+                      <input aria-label={`수입 항목 ${r + 1}`} value={row.label} placeholder="수입 이름" onChange={(e) => setLabel(r, e.target.value)}
+                        className="w-28 rounded-md border border-input bg-background px-2 py-1 outline-none focus:border-primary" />
+                      <button aria-label="수입 항목 삭제" onClick={() => removeIncome(r)} className="p-1 text-muted-foreground hover:text-destructive"><Trash2 className="size-3.5" /></button>
+                    </div>
+                  </td>
+                  {row.values.map((v, i) => (
+                    <td key={i} className="px-1 py-1"><NumCell label={`${row.label || `수입 ${r + 1}`} ${i + 1}월`} value={v} onChange={(x) => setIncome(r, i, x)} /></td>
+                  ))}
+                  <td className="num px-2 py-1 text-right font-semibold">{formatWon(row.values.reduce<number>((s, x) => s + (x ?? 0), 0))}</td>
+                </tr>
+              ))}
+              <tr><td colSpan={14} className="px-1 py-1"><button onClick={addIncome} className="inline-flex items-center gap-1 text-xs font-semibold text-primary"><Plus className="size-3.5" /> 수입 항목 추가</button></td></tr>
+              <tr className="border-t-2 border-border font-bold">
+                <td className="sticky left-0 bg-card px-2 py-2">수입 합계</td>
+                {t.incomeByMonth.map((v, i) => <td key={i} className="num px-1 py-2 text-right">{v.toLocaleString('ko-KR')}</td>)}
+                <td className="num px-2 py-2 text-right">{formatWon(t.incomeByMonth.reduce((s, v) => s + v, 0))}</td>
+              </tr>
+              <tr>
+                <td className="sticky left-0 bg-card px-2 py-1 font-semibold">지출 합계</td>
+                {draft.expenses.map((v, i) => <td key={i} className="px-1 py-1"><NumCell label={`지출 합계 ${i + 1}월`} value={v} onChange={(x) => setRow('expenses', i, x)} /></td>)}
+                <td className="num px-2 py-1 text-right">{formatWon(draft.expenses.reduce<number>((s, v) => s + (v ?? 0), 0))}</td>
+              </tr>
+              <tr>
+                <td className="sticky left-0 bg-card px-2 py-1 font-semibold">목표 저축</td>
+                {t.targetByMonth.map((v, i) => <td key={i} className={cn('num px-1 py-1 text-right', v < 0 && 'text-expense')}>{v.toLocaleString('ko-KR')}</td>)}
+                <td className="num px-2 py-1 text-right font-bold">{formatWon(t.annualTarget)}</td>
+              </tr>
+              <tr>
+                <td className="sticky left-0 bg-card px-2 py-1 font-semibold">실 저축</td>
+                {draft.actual.map((v, i) => <td key={i} className="px-1 py-1"><NumCell label={`실 저축 ${i + 1}월`} value={v} onChange={(x) => setRow('actual', i, x)} /></td>)}
+                <td className="num px-2 py-1 text-right">{formatWon(t.annualActual)}</td>
+              </tr>
+              <tr>
+                <td className="sticky left-0 bg-card px-2 py-1 font-semibold">오차</td>
+                {t.diffByMonth.map((v, i) => <td key={i} className={cn('num px-1 py-1 text-right', v < 0 ? 'text-expense' : v > 0 ? 'text-positive' : '')}>{v.toLocaleString('ko-KR')}</td>)}
+                <td />
+              </tr>
+              <tr>
+                <td className="sticky left-0 bg-card px-2 py-1 font-semibold">달성률</td>
+                {t.achievementByMonth.map((v, i) => <td key={i} className="num px-1 py-1 text-right text-xs">{Math.round(v * 1000) / 10}%</td>)}
+                <td />
+              </tr>
+              <tr>
+                <td className="sticky left-0 bg-card px-2 py-1 font-semibold">이벤트</td>
+                {draft.events.map((v, i) => (
+                  <td key={i} className="px-1 py-1"><input aria-label={`이벤트 ${i + 1}월`} value={v} onChange={(e) => setRow('events', i, e.target.value)}
+                    className="w-full min-w-[5rem] rounded-md border border-input bg-background px-1 py-1 text-xs outline-none focus:border-primary" /></td>
+                ))}
+                <td />
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <FeedbackBox label="단기 로드맵 피드백" value={draft.feedback} onChange={(v) => setDraft((d) => ({ ...d, feedback: v }))} />
+      </Card>
+      {exp.exporting && (
+        <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
+          <div ref={exp.ref}><ShortRoadmapCard r={draft} /></div>
+        </div>
+      )}
+    </>
+  );
+}
+
+/* ---------- 중기·장기 ---------- */
+
+function YearlyPanel({ id }: { id: 'mid' | 'long' }) {
+  const years = id === 'mid' ? 10 : 30;
+  const title = id === 'mid' ? '중기 로드맵 (10년)' : '장기 로드맵 (30년)';
+  const { saved, save } = useRoadmap<YearlyRoadmap>(id);
+  const [draft, setDraft] = useState<YearlyRoadmap>(() => saved ?? emptyYearly(id, years, new Date().getFullYear()));
+  const series = useMemo(() => yearlySeries(draft), [draft]);
+  const exp = useCardExport(`${id === 'mid' ? '중기' : '장기'}로드맵-${draft.startYear}.png`);
+
+  const setTop = (k: 'startYear' | 'startAge' | 'startChildAge' | 'startAsset', v: string) => {
+    const p = parseNum(v);
+    if (p === 'bad') return;
+    setDraft((d) => ({ ...d, [k]: p ?? 0 }));
+  };
+  const setYear = (i: number, k: 'saving' | 'rate' | 'event', v: string) => {
+    if (k === 'event') return setDraft((d) => ({ ...d, years: d.years.map((y, j) => (j === i ? { ...y, event: v } : y)) }));
+    const p = parseNum(v);
+    if (p === 'bad') return;
+    const val = k === 'rate' ? (p ?? 0) / 100 : (p ?? 0);
+    setDraft((d) => ({ ...d, years: d.years.map((y, j) => (j === i ? { ...y, [k]: val } : y)) }));
+  };
+  const onSave = () => { save(draft); toast.success(`${id === 'mid' ? '중기' : '장기'} 로드맵을 저장했어요`); };
+
+  return (
+    <>
+      <Card className="p-4">
+        <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {([['startYear', '시작 연도'], ['startAge', '내 나이'], ['startChildAge', '아이 나이'], ['startAsset', '현재 자산(원)']] as const).map(([k, label]) => (
+            <label key={k} className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
+              {label}
+              <input aria-label={label} inputMode="numeric" value={show(draft[k])} onChange={(e) => setTop(k, e.target.value)}
+                className="rounded-lg border border-input bg-background px-2 py-1 text-sm text-foreground outline-none focus:border-primary" />
+            </label>
+          ))}
+        </div>
+        <div className="mb-3 flex justify-end gap-2">
+          <Button size="sm" onClick={onSave}><Save /> 저장</Button>
+          <ExportBar onExport={exp.start} busy={exp.exporting} />
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[50rem] text-sm">
+            <thead>
+              <tr className="border-b text-xs text-muted-foreground">
+                <th className="px-2 py-1 text-left">연도</th>
+                <th className="px-2 py-1 text-right">나이</th>
+                <th className="px-2 py-1 text-right">아이</th>
+                <th className="px-2 py-1 text-right">현자산</th>
+                <th className="px-2 py-1 text-right">연저축(원)</th>
+                <th className="px-2 py-1 text-right">수익률(%)</th>
+                <th className="px-2 py-1 text-right">연합계</th>
+                <th className="px-2 py-1 text-left">이벤트</th>
+              </tr>
+            </thead>
+            <tbody>
+              {series.map((r, i) => (
+                <tr key={i} className="border-b border-border/40">
+                  <td className="px-2 py-1 font-semibold">{r.year}</td>
+                  <td className="num px-2 py-1 text-right">{r.age}</td>
+                  <td className="num px-2 py-1 text-right">{r.childAge}</td>
+                  <td className="num px-2 py-1 text-right">{Math.round(r.asset).toLocaleString('ko-KR')}</td>
+                  <td className="px-1 py-1"><NumCell label={`${r.year}년 연저축`} value={draft.years[i].saving} onChange={(v) => setYear(i, 'saving', v)} /></td>
+                  <td className="px-1 py-1"><NumCell label={`${r.year}년 수익률`} value={Math.round(draft.years[i].rate * 10000) / 100} onChange={(v) => setYear(i, 'rate', v)} /></td>
+                  <td className="num px-2 py-1 text-right font-semibold">{Math.round(r.end).toLocaleString('ko-KR')}</td>
+                  <td className="px-1 py-1"><input aria-label={`${r.year}년 이벤트`} value={draft.years[i].event} onChange={(e) => setYear(i, 'event', e.target.value)}
+                    className="w-full min-w-[8rem] rounded-md border border-input bg-background px-2 py-1 text-xs outline-none focus:border-primary" /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <FeedbackBox label={`${title} 피드백`} value={draft.feedback} onChange={(v) => setDraft((d) => ({ ...d, feedback: v }))} />
+      </Card>
+      {exp.exporting && (
+        <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
+          <div ref={exp.ref}><YearlyRoadmapCard r={draft} title={title} /></div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function FeedbackBox({ label, value, onChange }: { label: string; value: string; onChange(v: string): void }) {
+  return (
+    <div className="mt-4 space-y-1">
+      <p className="text-sm font-bold">{label}</p>
+      <textarea aria-label={label} rows={3} value={value} placeholder="이 로드맵에 대한 생각을 적어 보세요 (저장 버튼을 누르면 저장돼요)"
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full resize-y rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary" />
+    </div>
+  );
+}
+
+/** 숫자 입력 칸 */
+function NumCell({ label, value, onChange }: { label: string; value: number | null; onChange(v: string): void }) {
+  return (
+    <input aria-label={label} inputMode="numeric" value={show(value)} placeholder="-" onChange={(e) => onChange(e.target.value)}
+      className="num w-full min-w-[5.5rem] rounded-md border border-input bg-background px-2 py-1 text-right outline-none focus:border-primary" />
+  );
+}

@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BarChart3, CalendarDays, Home, ListOrdered, LogOut, Plus, Receipt, Settings, Wallet } from 'lucide-react';
+import { BarChart3, CalendarDays, Home, ListOrdered, LogOut, Map as MapIcon, Plus, Receipt, Settings, Wallet } from 'lucide-react';
 import { Suspense, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useStore, flush } from '@/store/store';
@@ -12,6 +12,7 @@ const NAV = [
   { to: '/week', label: '주간', icon: CalendarDays },
   { to: '/txns', label: '내역', icon: ListOrdered },
   { to: '/monthly', label: '월말정산', icon: Receipt },
+  { to: '/roadmap', label: '로드맵', icon: MapIcon },
   { to: '/stats', label: '통계', icon: BarChart3 },
   { to: '/settings', label: '설정', icon: Settings },
 ];

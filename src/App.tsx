@@ -11,6 +11,7 @@ const WeekPage = lazy(() => import('@/pages/Week'));
 const TxnsPage = lazy(() => import('@/pages/Transactions'));
 const MonthlyPage = lazy(() => import('@/pages/Monthly'));
 const StatsPage = lazy(() => import('@/pages/Stats'));
+const RoadmapPage = lazy(() => import('@/pages/Roadmap'));
 const SettingsPage = lazy(() => import('@/pages/Settings'));
 import { Wallet } from 'lucide-react';
 
@@ -78,6 +79,7 @@ export default function App() {
               <Route path="txns" element={<TxnsPage />} />
               <Route path="monthly" element={<MonthlyPage />} />
               <Route path="stats" element={<StatsPage />} />
+              <Route path="roadmap" element={<RoadmapPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
