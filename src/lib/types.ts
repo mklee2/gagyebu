@@ -116,10 +116,12 @@ export interface ShortRoadmap {
 export interface YearlyRoadmap {
   id: 'mid' | 'long';
   startYear: number;
-  startAge: number;
-  startChildAge: number;
+  /** 예전 저장분의 첫 해 나이 (지금은 연도별 입력을 우선 쓴다) */
+  startAge?: number;
+  startChildAge?: number;
   startAsset: number;
-  years: { saving: number; rate: number; event: string }[];
+  /** age·childAge를 비우면 앞 연도 값에 +1 한 값으로 자동 계산된다 */
+  years: { saving: number; rate: number; event: string; age?: number | null; childAge?: number | null }[];
   feedback: string;
 }
 

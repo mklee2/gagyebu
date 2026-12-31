@@ -36,3 +36,20 @@ describe('중기·장기 로드맵', () => {
     expect(s[1].childAge).toBe(12);
   });
 });
+
+describe('나이 자동 계산', () => {
+  it('비워 둔 나이는 앞 연도 +1, 입력한 값은 이후 연도의 기준이 된다', () => {
+    const r: YearlyRoadmap = {
+      id: 'long', startYear: 2030, startAsset: 0, feedback: '',
+      years: [
+        { saving: 0, rate: 0, event: '', age: 40, childAge: 5 },
+        { saving: 0, rate: 0, event: '', age: null, childAge: null },
+        { saving: 0, rate: 0, event: '', age: 50, childAge: null },
+        { saving: 0, rate: 0, event: '', age: null, childAge: null },
+      ],
+    };
+    const s = yearlySeries(r);
+    expect(s.map((x) => x.age)).toEqual([40, 41, 50, 51]);
+    expect(s.map((x) => x.childAge)).toEqual([5, 6, 7, 8]);
+  });
+});

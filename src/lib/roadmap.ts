@@ -26,13 +26,18 @@ export function shortTotals(r: ShortRoadmap) {
  */
 export function yearlySeries(r: YearlyRoadmap) {
   let asset = r.startAsset;
+  // 나이: 입력값이 있으면 그 값을 기준으로 삼고, 비어 있으면 앞 연도 +1
+  let age = r.startAge ?? 0;
+  let childAge = r.startChildAge ?? 0;
   return r.years.map((y, i) => {
+    age = y.age ?? (i === 0 ? age : age + 1);
+    childAge = y.childAge ?? (i === 0 ? childAge : childAge + 1);
     const total = asset + y.saving;
     const end = total * (1 + y.rate);
     const row = {
       year: r.startYear + i,
-      age: r.startAge + i,
-      childAge: r.startChildAge + i,
+      age,
+      childAge,
       asset,
       saving: y.saving,
       total,
@@ -64,7 +69,7 @@ export function emptyYearly(id: 'mid' | 'long', years: number, startYear: number
     startAge: 0,
     startChildAge: 0,
     startAsset: 0,
-    years: Array.from({ length: years }, () => ({ saving: 0, rate: 0.05, event: '' })),
+    years: Array.from({ length: years }, () => ({ saving: 0, rate: 0.05, event: '', age: null, childAge: null })),
     feedback: '',
   };
 }

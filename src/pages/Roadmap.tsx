@@ -206,16 +206,17 @@ function YearlyPanel({ id }: { id: 'mid' | 'long' }) {
   const series = useMemo(() => yearlySeries(draft), [draft]);
   const exp = useCardExport(`${id === 'mid' ? '중기' : '장기'}로드맵-${draft.startYear}.png`);
 
-  const setTop = (k: 'startAge' | 'startChildAge' | 'startAsset', v: string) => {
+  const setTop = (k: 'startAsset', v: string) => {
     const p = parseNum(v);
     if (p === 'bad') return;
     setDraft((d) => ({ ...d, [k]: p ?? 0 }));
   };
-  const setYear = (i: number, k: 'saving' | 'rate' | 'event', v: string) => {
+  const setYear = (i: number, k: 'saving' | 'rate' | 'event' | 'age' | 'childAge', v: string) => {
     if (k === 'event') return setDraft((d) => ({ ...d, years: d.years.map((y, j) => (j === i ? { ...y, event: v } : y)) }));
     const p = parseNum(v);
     if (p === 'bad') return;
-    const val = k === 'rate' ? (p ?? 0) / 100 : (p ?? 0);
+    // 나이는 비우면(null) 앞 연도 +1 자동 계산으로 돌아간다
+    const val = k === 'rate' ? (p ?? 0) / 100 : k === 'age' || k === 'childAge' ? p : (p ?? 0);
     setDraft((d) => ({ ...d, years: d.years.map((y, j) => (j === i ? { ...y, [k]: val } : y)) }));
   };
   const onSave = () => { save(draft); toast.success(`${id === 'mid' ? '중기' : '장기'} 로드맵을 저장했어요`); };
@@ -226,13 +227,11 @@ function YearlyPanel({ id }: { id: 'mid' | 'long' }) {
       <Card className="p-4">
         <div className="mb-3 flex flex-wrap items-end gap-3">
           <YearSelect label="시작 연도" value={draft.startYear} onChange={(y) => setDraft((d) => ({ ...d, startYear: y }))} />
-          {([['startAge', '내 나이'], ['startChildAge', '아이 나이'], ['startAsset', '현재 자산(원)']] as const).map(([k, label]) => (
-            <label key={k} className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
-              {label}
-              <input aria-label={label} inputMode="numeric" value={show(draft[k])} onChange={(e) => setTop(k, e.target.value)}
-                className="w-28 rounded-lg border border-input bg-background px-2 py-1 text-sm text-foreground outline-none focus:border-primary" />
-            </label>
-          ))}
+          <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
+            현재 자산(원)
+            <input aria-label="현재 자산(원)" inputMode="numeric" value={show(draft.startAsset)} onChange={(e) => setTop('startAsset', e.target.value)}
+              className="w-36 rounded-lg border border-input bg-background px-2 py-1 text-sm text-foreground outline-none focus:border-primary" />
+          </label>
           <div className="ml-auto flex gap-2">
             <Button size="sm" onClick={onSave}><Save /> 저장</Button>
             <ExportBar onExport={exp.start} busy={exp.exporting} />
@@ -247,11 +246,11 @@ function YearlyPanel({ id }: { id: 'mid' | 'long' }) {
               </tr>
               <tr>
                 <td className={rowHead}>나이</td>
-                {series.map((r) => <td key={r.year} className="num px-2 py-1 text-right">{r.age}</td>)}
+                {draft.years.map((y, i) => <td key={i} className="px-1 py-1"><NumCell label={`${series[i].year}년 나이`} value={y.age ?? null} placeholder={String(series[i].age)} onChange={(v) => setYear(i, 'age', v)} /></td>)}
               </tr>
               <tr>
                 <td className={rowHead}>아이 나이</td>
-                {series.map((r) => <td key={r.year} className="num px-2 py-1 text-right">{r.childAge}</td>)}
+                {draft.years.map((y, i) => <td key={i} className="px-1 py-1"><NumCell label={`${series[i].year}년 아이 나이`} value={y.childAge ?? null} placeholder={String(series[i].childAge)} onChange={(v) => setYear(i, 'childAge', v)} /></td>)}
               </tr>
               <tr className="border-t border-border/50">
                 <td className={rowHead}>1.현 자산</td>
@@ -319,10 +318,10 @@ export function FeedbackBox({ label, value, onChange }: { label: string; value: 
   );
 }
 
-/** 숫자 입력 칸 */
-function NumCell({ label, value, onChange }: { label: string; value: number | null; onChange(v: string): void }) {
+/** 숫자 입력 칸. placeholder는 비워 둘 때 자동 계산되는 값을 보여 준다 */
+export function NumCell({ label, value, onChange, placeholder = '-' }: { label: string; value: number | null; onChange(v: string): void; placeholder?: string }) {
   return (
-    <input aria-label={label} inputMode="numeric" value={show(value)} placeholder="-" onChange={(e) => onChange(e.target.value)}
+    <input aria-label={label} inputMode="numeric" value={show(value)} placeholder={placeholder} onChange={(e) => onChange(e.target.value)}
       className="num w-full min-w-[5.5rem] rounded-md border border-input bg-background px-2 py-1 text-right outline-none focus:border-primary" />
   );
 }
