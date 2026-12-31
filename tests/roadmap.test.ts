@@ -22,19 +22,17 @@ describe('단기 로드맵', () => {
 });
 
 describe('중기·장기 로드맵', () => {
-  it('현자산에 수익률만 곱해 다음 해 현자산으로 이어간다', () => {
+  it('연저축액은 수익금이고, 수익률은 수익금 ÷ 현 자산, 연합계는 현 자산 + 수익금', () => {
     const r: YearlyRoadmap = {
-      id: 'mid', startYear: 2026, startAge: 44, startChildAge: 11, startAsset: 1_000_000,
-      years: [{ saving: 100_000, rate: 0.05, event: '' }, { saving: 50_000, rate: 0.05, event: '' }],
-      feedback: '',
+      id: 'mid', startYear: 2026, startAsset: 1_000_000, feedback: '',
+      years: [{ saving: 600_000, rate: null, event: '' }, { saving: 100_000, rate: null, event: '' }],
     };
     const s = yearlySeries(r);
-    // 연저축액은 계산에 넣지 않는다: 1,000,000 × 1.05 = 1,050,000
-    expect(s[0].end).toBeCloseTo(1_050_000);
-    expect(s[1].asset).toBeCloseTo(1_050_000);
-    expect(s[1].end).toBeCloseTo(1_102_500);
-    expect(s[1].age).toBe(45);
-    expect(s[1].childAge).toBe(12);
+    expect(s[0].rate).toBeCloseTo(0.6);
+    expect(s[0].end).toBeCloseTo(1_600_000);
+    expect(s[1].asset).toBeCloseTo(1_600_000);
+    expect(s[1].rate).toBeCloseTo(100_000 / 1_600_000);
+    expect(s[1].end).toBeCloseTo(1_700_000);
   });
 });
 
@@ -85,24 +83,3 @@ describe('월별 통합 피드백', () => {
     expect(noteId(2026, 12)).not.toBe(noteId(2026, 1));
   });
 });
-
-describe('수익률 이어받기', () => {
-  it('비운 수익률은 앞 연도 값을 쓰고, 첫 해가 비면 5%를 쓴다', () => {
-    const r: YearlyRoadmap = {
-      id: 'mid', startYear: 2026, startAsset: 1000, feedback: '',
-      years: [
-        { saving: 0, rate: null, event: '' },
-        { saving: 0, rate: 0.07, event: '' },
-        { saving: 0, rate: null, event: '' },
-        { saving: 0, rate: 0.03, event: '' },
-        { saving: 0, rate: null, event: '' },
-      ],
-    };
-    const s = yearlySeries(r);
-    expect(s.map((x) => x.rate)).toEqual([0.05, 0.07, 0.07, 0.03, 0.03]);
-    // 첫 해: 1000 * 1.05 = 1050, 둘째 해: 1050 * 1.07 = 1123.5
-    expect(s[0].end).toBeCloseTo(1050);
-    expect(s[1].end).toBeCloseTo(1123.5);
-  });
-});
-

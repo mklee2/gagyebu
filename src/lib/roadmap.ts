@@ -31,15 +31,14 @@ export function yearlySeries(r: YearlyRoadmap) {
   // 나이: 입력값이 있으면 그 값을 기준으로 삼고, 비어 있으면 앞 연도 +1
   let age = r.startAge ?? 0;
   let childAge = r.startChildAge ?? 0;
-  // 수익률: 비우면 앞 연도 값을 이어받고, 첫 해가 비면 기본 5%
-  let rate = DEFAULT_RATE;
   return r.years.map((y, i) => {
     age = y.age ?? (i === 0 ? age : age + 1);
     childAge = y.childAge ?? (i === 0 ? childAge : childAge + 1);
-    rate = y.rate ?? rate;
-    // 연저축액은 금액으로만 보여 주고 계산에는 넣지 않는다. 연합계 = 현 자산 × (1 + 수익률)
-    const total = asset;
-    const end = total * (1 + rate);
+    // 연저축액 = 그해 수익금. 수익률은 수익금이 현 자산의 몇 %인지로 계산한다
+    const profit = y.saving;
+    const rate = asset > 0 ? profit / asset : 0;
+    const total = asset + profit; // 합계 = 현 자산 + 수익금
+    const end = total;           // 연합계 = 합계 (다음 해 현 자산)
     const row = {
       year: r.startYear + i,
       age,

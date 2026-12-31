@@ -277,13 +277,13 @@ function YearlyTable({ kind, draft, onChange, note }: { kind: 'mid' | 'long'; dr
     if (p === 'bad') return;
     onChange((d) => ({ ...d, startAsset: p ?? 0 }));
   };
-  const setYear = (i: number, k: 'saving' | 'rate' | 'event' | 'age' | 'childAge', v: string) => {
+  const setYear = (i: number, k: 'saving' | 'event' | 'age' | 'childAge', v: string) => {
     if (k === 'event') return onChange((d) => ({ ...d, years: d.years.map((y, j) => (j === i ? { ...y, event: v } : y)) }));
     const p = parseNum(v);
     if (p === 'bad') return;
     // 나이는 비우면(null) 앞 연도 +1 자동 계산으로 돌아간다
-    // 수익률·나이는 비우면 null (수익률은 앞 연도 값, 나이는 앞 연도 +1을 쓴다)
-    const val = k === 'rate' ? (p === null ? null : p / 100) : k === 'age' || k === 'childAge' ? p : (p ?? 0);
+    // 나이는 비우면 null (앞 연도 +1 자동 계산)
+    const val = k === 'age' || k === 'childAge' ? p : (p ?? 0);
     onChange((d) => ({ ...d, years: d.years.map((y, j) => (j === i ? { ...y, [k]: val } : y)) }));
   };
 
@@ -318,7 +318,7 @@ function YearlyTable({ kind, draft, onChange, note }: { kind: 'mid' | 'long'; dr
               {series.map((r) => <td key={r.year} className="num px-2 py-1 text-right">{Math.round(r.asset).toLocaleString('ko-KR')}</td>)}
             </tr>
             <tr>
-              <td className={rowHead}>2.연저축액</td>
+              <td className={rowHead}>2.연저축액(수익금)</td>
               {draft.years.map((y, i) => <td key={i} className="px-1 py-1"><NumCell label={`${series[i].year}년 연저축`} value={y.saving} onChange={(v) => setYear(i, 'saving', v)} /></td>)}
             </tr>
             <tr>
@@ -327,7 +327,7 @@ function YearlyTable({ kind, draft, onChange, note }: { kind: 'mid' | 'long'; dr
             </tr>
             <tr>
               <td className={rowHead}>3.수익률(%)</td>
-              {draft.years.map((y, i) => <td key={i} className="px-1 py-1"><NumCell label={`${series[i].year}년 수익률`} value={y.rate == null ? null : Math.round(y.rate * 10000) / 100} placeholder={String(Math.round(series[i].rate * 10000) / 100)} onChange={(v) => setYear(i, 'rate', v)} /></td>)}
+              {series.map((r) => <td key={r.year} className="num px-2 py-1 text-right">{(Math.round(r.rate * 1000) / 10).toLocaleString('ko-KR')}%</td>)}
             </tr>
             <tr className="border-t border-border/50 font-bold">
               <td className={rowHead}>연합계</td>

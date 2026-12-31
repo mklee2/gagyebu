@@ -84,7 +84,7 @@ export function YearlyRoadmapCard({ r, title, feedback }: { r: YearlyRoadmap; ti
             <tr><td style={lab}>나이</td>{group.map((row) => <td key={row.year} style={cell}>{row.age}</td>)}</tr>
             <tr><td style={lab}>아이 나이</td>{group.map((row) => <td key={row.year} style={cell}>{row.childAge}</td>)}</tr>
             <tr><td style={lab}>1.현 자산</td>{group.map((row) => <td key={row.year} style={cell}>{fmt(Math.round(row.asset))}</td>)}</tr>
-            <tr><td style={lab}>2.연저축액</td>{group.map((row) => <td key={row.year} style={cell}>{fmt(row.saving)}</td>)}</tr>
+            <tr><td style={lab}>2.연저축액(수익금)</td>{group.map((row) => <td key={row.year} style={cell}>{fmt(row.saving)}</td>)}</tr>
             <tr><td style={lab}>합계</td>{group.map((row) => <td key={row.year} style={cell}>{fmt(Math.round(row.total))}</td>)}</tr>
             <tr><td style={lab}>3.수익률</td>{group.map((row) => <td key={row.year} style={cell}>{Math.round(row.rate * 1000) / 10}%</td>)}</tr>
             <tr><td style={{ ...lab, color: T.text }}>연합계</td>{group.map((row) => <td key={row.year} style={{ ...cell, fontWeight: 800 }}>{fmt(Math.round(row.end))}</td>)}</tr>
