@@ -53,7 +53,7 @@ function useRoadmap<T extends Roadmap>(id: T['id']) {
 }
 
 /** 숨은 카드를 PNG로 저장한다 (월말정산·주간정산과 같은 방식) */
-function useCardExport(filename: string) {
+export function useCardExport(filename: string) {
   const ref = useRef<HTMLDivElement>(null);
   const [exporting, setExporting] = useState(false);
   useEffect(() => {
@@ -76,7 +76,7 @@ function useCardExport(filename: string) {
   return { ref, exporting, start: () => setExporting(true) };
 }
 
-function ExportBar({ onExport, busy }: { onExport(): void; busy: boolean }) {
+export function ExportBar({ onExport, busy }: { onExport(): void; busy: boolean }) {
   return (
     <>
       <Button size="sm" variant="outline" onClick={onExport} disabled={busy}><Download /> 이미지 저장</Button>
@@ -295,7 +295,7 @@ function YearlyPanel({ id }: { id: 'mid' | 'long' }) {
 }
 
 /** 연도 드롭다운. 기본 범위 2020~2060, 저장된 값이 범위 밖이면 그 값도 넣는다 */
-function YearSelect({ label, value, onChange }: { label: string; value: number; onChange(y: number): void }) {
+export function YearSelect({ label, value, onChange }: { label: string; value: number; onChange(y: number): void }) {
   const opts = Array.from(new Set([...Array.from({ length: 41 }, (_, i) => 2020 + i), value])).sort((a, b) => a - b);
   return (
     <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
@@ -308,7 +308,7 @@ function YearSelect({ label, value, onChange }: { label: string; value: number; 
   );
 }
 
-function FeedbackBox({ label, value, onChange }: { label: string; value: string; onChange(v: string): void }) {
+export function FeedbackBox({ label, value, onChange }: { label: string; value: string; onChange(v: string): void }) {
   return (
     <div className="mt-4 space-y-1">
       <p className="text-sm font-bold">{label}</p>

@@ -98,6 +98,7 @@ export interface UserData {
   reviews: MonthReview[];
   weekHighlights: WeekHighlight[];
   roadmaps: Roadmap[];
+  moneyPlans: MoneyPlan[];
 }
 
 /** 로드맵 단기(1년): 월별 수입 항목, 지출 합계, 실제 저축 */
@@ -124,6 +125,20 @@ export interface YearlyRoadmap {
 
 export type Roadmap = ShortRoadmap | YearlyRoadmap;
 
+/** 머니플랜 행: 엑셀의 이벤트·세금·병원·자동차세 */
+export type MoneyRowKey = 'event' | 'tax' | 'hospital' | 'car';
+export interface MoneyCell {
+  text: string;
+  amount: number | null;
+}
+/** 머니플랜 한 해 (id는 'money-연도') */
+export interface MoneyPlan {
+  id: string;
+  year: number;
+  rows: Record<MoneyRowKey, MoneyCell[]>; // 각 12개월
+  feedback: string;
+}
+
 /** 주간정산의 베스트·워스트 지출 (주 단위, id는 그 주의 일요일) */
 export interface WeekHighlight {
   id: ISODate;
@@ -131,7 +146,7 @@ export interface WeekHighlight {
   worst: Highlight;
 }
 
-export type Kind = 'category' | 'txn' | 'budget' | 'plan' | 'meal' | 'event' | 'note' | 'review' | 'weekHighlight' | 'roadmap';
+export type Kind = 'category' | 'txn' | 'budget' | 'plan' | 'meal' | 'event' | 'note' | 'review' | 'weekHighlight' | 'roadmap' | 'moneyPlan';
 export const KIND_KEY: Record<Kind, keyof UserData> = {
   category: 'categories',
   txn: 'txns',
@@ -143,6 +158,7 @@ export const KIND_KEY: Record<Kind, keyof UserData> = {
   review: 'reviews',
   weekHighlight: 'weekHighlights',
   roadmap: 'roadmaps',
+  moneyPlan: 'moneyPlans',
 };
 
 export function uid(): string {

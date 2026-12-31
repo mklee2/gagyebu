@@ -13,6 +13,7 @@ const NAV = [
   { to: '/txns', label: '내역', icon: ListOrdered },
   { to: '/monthly', label: '월말정산', icon: Receipt },
   { to: '/roadmap', label: '로드맵', icon: MapIcon },
+  { to: '/moneyplan', label: '머니플랜', icon: Wallet },
   { to: '/stats', label: '통계', icon: BarChart3 },
   { to: '/settings', label: '설정', icon: Settings },
 ];
