@@ -1,6 +1,6 @@
 import type { Category, DayEvent, Highlight, Meal, Plan, Txn, WeekHighlight } from '@/lib/types';
 import type { ISODate } from '@/lib/date';
-import { DOW, fromISO, weekLabel } from '@/lib/date';
+import { DOW, fromISO, today, weekLabel } from '@/lib/date';
 import { formatWon, sumBy } from '@/lib/money';
 import { SHARE_WIDTH } from '@/lib/exportImage';
 import { T } from './theme';
@@ -48,25 +48,44 @@ export function WeekShareCard({ week, days, txByDate, byId, meals, events, plans
       {days.map((d, i) => {
         const exps = expOf(d);
         const total = sumBy(exps, (t) => t.amount);
+        const dayPlans = plans.filter((p) => p.date === d);
+        const dayPlan = sumBy(dayPlans, (p) => p.amount);
         const lunch = mealOf(d, 'lunch');
         const dinner = mealOf(d, 'dinner');
         const ev = eventOf(d);
         const dt = fromISO(d);
+        const md = `${dt.getMonth() + 1}/${dt.getDate()}`;
+        // 아직 지나지 않은 날에 예산이 잡혀 있으면 무지출이 아니라 예산 금액을 보여 준다
+        const showPlan = !total && dayPlan > 0 && d >= today();
         const dowColor = i === 0 ? '#e11d48' : i === 6 ? '#0284c7' : T.text;
         return (
           <div key={d} style={{ border: `1px solid ${T.line}`, borderRadius: 12, marginBottom: 10, overflow: 'hidden' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: T.panel, padding: '9px 14px' }}>
               <div style={{ fontSize: 16, fontWeight: 800 }}>
-                {dt.getMonth() + 1}/{dt.getDate()} <span style={{ color: dowColor }}>({DOW[dt.getDay()]})</span>
+                {md} <span style={{ color: dowColor }}>({DOW[dt.getDay()]})</span>
               </div>
-              <div data-mask={`${dt.getMonth() + 1}/${dt.getDate()} 지출`} style={{ fontSize: 14, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{total ? formatWon(total) : '무지출'}</div>
+              <div data-mask={`${md} ${showPlan ? '예산' : '지출'}`} style={{ fontSize: 14, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                {showPlan ? `예산 ${formatWon(dayPlan)}` : total ? `지출 ${formatWon(total)}` : '무지출'}
+              </div>
             </div>
             <div style={{ padding: '10px 14px', fontSize: 14, lineHeight: 1.6 }}>
               <div style={{ display: 'flex', gap: 8 }}><span style={{ width: 34, color: T.sub, flexShrink: 0 }}>점심</span><span style={{ whiteSpace: 'pre-line' }}>{lunch || '—'}</span></div>
               <div style={{ display: 'flex', gap: 8 }}><span style={{ width: 34, color: T.sub, flexShrink: 0 }}>저녁</span><span style={{ whiteSpace: 'pre-line' }}>{dinner || '—'}</span></div>
               {ev ? <div style={{ display: 'flex', gap: 8 }}><span style={{ width: 34, color: T.primary, flexShrink: 0 }}>일정</span><span style={{ whiteSpace: 'pre-line' }}>{ev}</span></div> : null}
+              {dayPlans.length > 0 && (
+                <div style={{ marginTop: 8, borderTop: `1px dashed ${T.line}`, paddingTop: 6 }}>
+                  <SectionHead label="예산" total={dayPlan} mask={`${md} 예산`} />
+                  {dayPlans.map((p) => (
+                    <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '2px 0' }}>
+                      <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.memo || '계획'}</span>
+                      <span data-mask={`${md} 예산`} style={{ fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{p.amount ? formatWon(p.amount) : ''}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
               {exps.length > 0 && (
                 <div style={{ marginTop: 8, borderTop: `1px dashed ${T.line}`, paddingTop: 6 }}>
+                  {dayPlans.length > 0 && <SectionHead label="지출" total={total} mask={`${md} 지출`} />}
                   {exps.map((t) => {
                     const c = byId.get(t.categoryId);
                     return (
@@ -75,7 +94,7 @@ export function WeekShareCard({ week, days, txByDate, byId, meals, events, plans
                           <span style={{ color: c?.color ?? T.sub }}>●</span> {t.memo || c?.name || '지출'}
                           {t.memo && c ? <span style={{ color: T.sub, fontSize: 12 }}> · {c.name}</span> : null}
                         </span>
-                        <span data-mask={`${dt.getMonth() + 1}/${dt.getDate()} 지출`} style={{ fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{formatWon(t.amount)}</span>
+                        <span data-mask={`${md} 지출`} style={{ fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{formatWon(t.amount)}</span>
                       </div>
                     );
                   })}
@@ -97,6 +116,15 @@ export function WeekShareCard({ week, days, txByDate, byId, meals, events, plans
         <span style={{ fontSize: 15, fontWeight: 700 }}>이번 주 지출 합계</span>
         <span data-mask="주간 총 지출" style={{ fontSize: 20, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{formatWon(spent)}</span>
       </div>
+    </div>
+  );
+}
+
+function SectionHead({ label, total, mask }: { label: string; total: number; mask: string }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 700, color: T.sub }}>
+      <span>{label}</span>
+      <span data-mask={mask} style={{ fontVariantNumeric: 'tabular-nums' }}>{formatWon(total)}</span>
     </div>
   );
 }
